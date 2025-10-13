@@ -1,89 +1,83 @@
 <?php
 session_start();
-
 require_once('config/connection.php');
 
-if(!isset($_SESSION['id']))
-
-{
-
-  header('Location:index.php');
-
+if(!isset($_SESSION['id'])) {
+    header('Location:index.php');
+    exit();
 }
 
-if(isset($_POST['updateimport']))
-{
-
-
-
-   $file=$_FILES['file']['tmp_name'];
-   $file_open= fopen($file,"r");
-  //  while(($csv=fgetcsv($file_open,1000,","))!== false) 
-  //  {
-  //   // print_r($csv);
-      
-  //     $id=$csv[0];
-  //     $name=$csv[1];
-  //     $balance=$csv[2];
-  //    $check= mysqli_query($con,"SELECT id FROM company_payments_details WHERE 	company_id='$id'");
-  //    if(mysqli_num_rows($check)>0)
-  //    {
-
-  //      mysqli_query($con,"UPDATE company_payments_details SET total_balance=total_balance+$balance WHERE company_id='$id'");
-  //    }else{
-  //     mysqli_query($con,"INSERT INTO `company_payments_details`(`company_id`, `company_name`, `total_balance`)
-  //      VALUES ('$id','$name','$balance')");
-  //    } 
-   
-   
+if(isset($_POST['updateimport'])) {
     
-     
-
-      
-  //  }
-
-
-
-
-
-
-
-
-
-   while(($csv=fgetcsv($file_open,1000,","))!== false) 
-   {
-    // print_r($csv);
-      
-      $pname=$csv[0];
-      $pcolor=$csv[1];
-
-      
-      $psize=$csv[2];
-      $pprice=$csv[3];
-      $price=$csv[4];
-   
-   
+    // Check if file was uploaded without errors
+    if(!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
+        die("File upload failed. Error code: " . $_FILES['file']['error']);
+    }
     
-     
-
-      $ins="INSERT INTO `products`(`pname`, `color`, `size`,`pprice`, `sprice`,`date`,`feet`)
-
-      VALUES ('$pname','$pcolor','$psize','$pprice','$price','$date','$psize')";
-        if(mysqli_query($con,$ins))
-        {
-            echo "<script>alert('Product Added Successfully')</script>";
-            echo "
-
-            <script>window.location.href='addNewProduct.php'</script>
-       
-            ";
-        }else{
-            echo "fail to Add Product";
+    $file = $_FILES['file']['tmp_name'];
+    
+    // Validate file exists and is not empty
+    if(empty($file) || !file_exists($file)) {
+        die("Invalid file or file path is empty.");
+    }
+    
+    // Check file size
+    if($_FILES['file']['size'] == 0) {
+        die("Uploaded file is empty.");
+    }
+    
+    // Open file with error handling
+    $file_open = fopen($file, "r");
+    if($file_open === false) {
+        die("Cannot open uploaded file.");
+    }
+    
+    $date = date('Y-m-d H:i:s'); // You were using $date but never defined it
+    $successCount = 0;
+    $errorCount = 0;
+    
+    // Process CSV data
+    while(($csv = fgetcsv($file_open, 1000, ",")) !== false) {
+        // Skip empty rows
+        if(empty($csv) || count($csv) < 5) {
+            continue;
         }
-   }
+        
+        // Validate and sanitize data
+        $pname = mysqli_real_escape_string($con, trim($csv[0]));
+        $pcolor = mysqli_real_escape_string($con, trim($csv[1]));
+        $psize = mysqli_real_escape_string($con, trim($csv[2]));
+        $pprice = floatval($csv[3]); // Convert to float for prices
+        $price = floatval($csv[4]);
+        
+        // Basic validation
+        if(empty($pname) || empty($pprice) || empty($price)) {
+            $errorCount++;
+            continue;
+        }
+        
+        $ins = "INSERT INTO `products`(`pname`, `color`, `size`, `pprice`, `sprice`, `date`, `feet`)
+                VALUES ('$pname','$pcolor','$psize','$pprice','$price','$date','$psize')";
+        
+        if(mysqli_query($con, $ins)) {
+            $successCount++;
+        } else {
+            $errorCount++;
+            // Log error for debugging
+            error_log("SQL Error: " . mysqli_error($con));
+        }
+    }
+    
+    fclose($file_open);
+    
+    // Show results
+    if($successCount > 0) {
+        echo "<script>alert('Successfully imported {$successCount} products. Failed: {$errorCount}')</script>";
+    } else {
+        echo "<script>alert('No products were imported. Please check your CSV file.')</script>";
+    }
+    
+    echo "<script>window.location.href='addNewProduct.php'</script>";
+    exit();
 }
-
-   
-
-
 ?>

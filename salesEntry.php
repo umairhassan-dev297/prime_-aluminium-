@@ -1,305 +1,185 @@
 <?php
+session_start();
+// session_destroy();
 
-   session_start();
-  //  session_destroy();
+$_SESSION['customer'] = '';
+$_SESSION['customerid'] = '';
 
-  $_SESSION['customer']='';
-  $_SESSION['customerid']='';
+require_once('config/connection.php');
+$validationerror = "";
+$_SESSION['others'] = 0;
 
-   require_once('config/connection.php');
-   $validationerror="";
-   $_SESSION['others']=0;
+$fet1 = "SELECT `pid` FROM products ORDER BY `pid` DESC LIMIT 1";
+$run1 = mysqli_query($con, $fet1);
+$fet2 = "SELECT `cid` FROM companies ORDER BY `cid` DESC LIMIT 1";
+$runn2 = mysqli_query($con, $fet2);
 
-   
- $fet1="SELECT `pid` FROM products ORDER BY `pid` DESC LIMIT 1";
- $run1=mysqli_query($con,$fet1);
- $fet2="SELECT `cid` FROM companies ORDER BY `cid` DESC LIMIT 1";
- $runn2=mysqli_query($con,$fet2);
+if (!isset($_SESSION['id'])) {
+    header('Location:index.php');
+    exit();
+}
 
-   if(!isset($_SESSION['id']))
+// FETCH INVOICE NUMBERING DATA FROM SALES
+$fetchserial = "SELECT `invoice` FROM `sales` ORDER BY `invoice` DESC LIMIT 1";
+$runserial = mysqli_query($con, $fetchserial);
 
-   {
+// FETCH COMPANY 
+$sql = "SELECT `cid`,`cname` FROM `companies` WHERE `status`=1";
+$run = mysqli_query($con, $sql);
 
-     header('Location:index.php');
+// FETCH PRODUCT
+$sql2 = "SELECT DISTINCT `pname` FROM `products`";
+$run2 = mysqli_query($con, $sql2);
 
-   }
-         //FETCH INVOICE NUMBERING DATA FROM SALES
-   $fetchserial="SELECT `invoice` FROM `sales` ORDER BY `invoice` DESC LIMIT 1";
-   $runserial=mysqli_query($con,$fetchserial);
+// FETCH CUSTOMER
+$query = "SELECT cname FROM `customers` WHERE `status`=1";
+$r = mysqli_query($con, $query);
 
-   //FETCH COMPANY 
-
-   $sql="SELECT `cid`,`cname` FROM `companies` WHERE `status`=1";
-
-   $run=mysqli_query($con,$sql);
-
-
-
- 
-  //FETCH PRODUCT
-
-  $sql2="SELECT DISTINCT `pname` FROM `products`";
-
-  $run2=mysqli_query($con,$sql2);
-
-
-
-
-
-
-//FETCH CUSTOMER
-   $query="SELECT cname FROM `customers`  WHERE `status`=1";
-   $r=mysqli_query($con,$query);
-
-
-
-   //ADD NEW COMPANY...........................................................................
-
-
-
-   if(isset($_POST['btn-company']))
-
-     {
-
-      $cid=$_POST['cid'];
-
-      $cname=$_POST['cname'];
-
-      $ccity=$_POST['ccity'];
-      $phone=$_POST['phone'];
-      $advance=0;
-      $unpaid=0;
+// ADD NEW COMPANY
+if (isset($_POST['btn-company'])) {
+    $cid = $_POST['cid'];
+    $cname = $_POST['cname'];
+    $ccity = $_POST['ccity'];
+    $phone = $_POST['phone'];
+    $advance = 0;
+    $unpaid = 0;
+    $com_date = date('Y-m-d');
     
-  $com_date = date('Y-m-d');
-  if(empty($cid) || empty($cname) || empty($ccity) )
-      {
-       echo "<script>alert('Kindly Fill all the Fields');</script>";
-      }
-       else{
-        $ins="INSERT INTO `companies`(`cid`, `cname`, `ccity`,`phone`,`advance`,`date`)
+    if (empty($cid) || empty($cname) || empty($ccity)) {
+        echo "<script>alert('Kindly Fill all the Fields');</script>";
+    } else {
+        $ins = "INSERT INTO `companies`(`cid`, `cname`, `ccity`,`phone`,`advance`,`date`)
+                VALUES ('$cid','$cname','$ccity','$phone','$advance','$com_date')";
 
-       VALUES ('$cid','$cname','$ccity','$phone','$advance','$com_date')";
+        if (mysqli_query($con, $ins)) {
+            echo "<script>alert('Add Company Successfully')</script>";
+            echo "<script>window.location.href='salesEntry.php'</script>";
+            exit;
+        } else {
+            echo "<script>alert('Fail to Add Company')</script>";
+        }
+    }
+}
 
-       if(mysqli_query($con,$ins))
+// ADD NEW PRODUCT
+if (isset($_POST['btn-product'])) {
+    $pid = $_POST['pid'];
+    $qty = $_POST['qty'];
+    $pname = $_POST['pname'];
+    $pprice = $_POST['pprice'];
+    $pcolor = $_POST['pcolor'];
+    $psize = $_POST['psize'];
+    $sprice = $_POST['sprice'];
+    $rack = $_POST['rack'];
+    $pdate = date('Y-m-d');
 
-       {
+    if (empty($pid) || empty($pname) || empty($pcolor) || empty($psize) || empty($sprice)) {
+        echo "<script>alert('Kindly Fill all the Fields');</script>";
+    } else {
+        $ins = "INSERT INTO `products`(`pid`, `pname`, `color`, `size`,`pprice`, `sprice`,`rack`,`date`,`qty`,`feet`)
+                VALUES ('$pid','$pname','$pcolor','$psize','$pprice','$sprice',0,'$pdate',0,0)";
 
-        
-        echo "
+        if (mysqli_query($con, $ins)) {
+            echo "<script>alert('Add Product Successfully')</script>";
+            echo "<script>window.location.href='salesEntry.php'</script>";
+        } else {
+            echo "<script>alert('Fail to Add Product')</script>";
+        }
+    }
+}
 
-        <script>alert(' Add Company Successfully')</script>
+// BILL DATA - FIXED VERSION
+if (isset($_POST['submit'])) {
+    // Get and sanitize all POST values with proper validation
+    $pname = isset($_POST['pname']) ? trim($_POST['pname']) : '';
+    $color = isset($_POST['color']) ? trim($_POST['color']) : '';
+    $size = isset($_POST['size']) ? trim($_POST['size']) : '';
+    $id = isset($_POST['id']) ? trim($_POST['id']) : '';
+    $rack = isset($_POST['rack']) ? trim($_POST['rack']) : '';
+    
+    // Convert numeric values to proper types with validation
+    $rate = isset($_POST['prate']) ? floatval($_POST['prate']) : 0;
+    $feets = isset($_POST['feets']) ? floatval($_POST['feets']) : 0;
+    $changerate = isset($_POST['changerate']) ? floatval($_POST['changerate']) : 0;
+    $qty = isset($_POST['qty']) ? intval($_POST['qty']) : 0;
+    
+    // Set default values for optional fields
+    $prstg = isset($_POST['prstg']) ? floatval($_POST['prstg']) : 0;
+    $discount = isset($_POST['discount']) ? floatval($_POST['discount']) : 0;
+    $amount = isset($_POST['amount']) ? floatval($_POST['amount']) : 0;
 
-        ";
-        echo "
+    // Maintain selected date across entries using session
+if (isset($_POST['date']) && !empty($_POST['date'])) {
+    $_SESSION['selected_date'] = $_POST['date'];
+}
 
-        <script>window.location.href='salesEntry.php'</script>
+if (isset($_SESSION['selected_date'])) {
+    $date = $_SESSION['selected_date'];
+} else {
+    $date = date('Y-m-d'); // Default if not yet set
+}
 
-        ";
+    $company_name = isset($_POST['company_name']) ? $_POST['company_name'] : '';
 
-       exit;
-
-       }else{
-
-        echo "
-
-        <script>alert('Fail to Add Company')</script>
-
-        ";
-
-
-
-       }
-
-      }
-
+    // Get company ID
+    $company_id = 0;
+    if (!empty($id)) {
+        $cmp_id = mysqli_query($con, "SELECT company_id FROM products WHERE pid='$id'");
+        if ($cmp_id && mysqli_num_rows($cmp_id) > 0) {
+            $company_ids = mysqli_fetch_assoc($cmp_id);
+            $company_id = $company_ids['company_id'];
+        }
     }
 
+    $cus_id = isset($_POST['cus_id']) ? $_POST['cus_id'] : '';
+    $cus_blcn = isset($_POST['blcn']) ? floatval($_POST['blcn']) : 0;
+    $cus_name = isset($_POST['cus_name']) ? $_POST['cus_name'] : '';
+    $invoice = isset($_POST['invoice']) ? $_POST['invoice'] : '';
 
+    $_SESSION['customer'] = $cus_name;
+    $_SESSION['customerid'] = $cus_id;
+    $_SESSION['blcn'] = $cus_blcn;
 
-    //ADD NEW PRODUCT.......................................................................
+    // Calculate prices with proper type handling
+    $tprice = $rate * $feets * $qty;
+    $percentage = ($tprice * $prstg) / 100;
+    $discount = $percentage;
+    $amount = $tprice - $percentage;
 
-    if(isset($_POST['btn-product']))
+    // Validation
+    if (empty($pname) || empty($color) || empty($size) || empty($qty) || $qty <= 0) {
+        $validationerror = '<div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <strong>Sir!</strong> Kindly Fill all the required fields correctly.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>';
+    } else {
+        // Initialize cart if not exists
+        if (!isset($_SESSION['cart'])) {
+            $_SESSION['cart'] = [];
+        }
 
-    {
-
-       $pid=$_POST['pid'];
-       $qty=$_POST['qty'];
-
-
-      $pname=$_POST['pname'];
-      $pprice=$_POST['pprice'];
-
-      $pcolor=$_POST['pcolor'];
-
-      $psize=$_POST['psize'];
-
-      // $pprice=$_POST['pprice'];
-
-      $sprice=$_POST['sprice'];
-      // $feet=$_POST['feet'];
-      $rack=$_POST['rack'];
-
-      
-  $pdate = date('Y-m-d');
-
-  if(empty($pid) || empty($pname) || empty($pcolor) ||empty($psize)|| 
-  empty($sprice) )
-  {
-    echo "<script>alert('Kindly Fill all the Fields');</script>";
-  }else{
-
-
-
-      $ins="INSERT INTO `products`(`pid`, `pname`, `color`, `size`,`pprice`, `sprice`,`rack`,`date`,`qty`,`feet`)
-
-       VALUES ('$pid','$pname','$pcolor','$psize','$pprice','$sprice',0,'$pdate',0,0)";
-
-       if(mysqli_query($con,$ins))
-
-       {
-       
-
-        echo "
-
-        <script>alert(' Add Product Successfully')</script>
-
-        ";
-        echo "
-
-        <script>window.location.href='salesEntry.php'</script>
-
-        ";
-
-   
-
-      
-
-       }else{
-
-        echo "
-
-        <script>alert('Fail to Add Product')</script>
-
-        ";
-
-  
-      }
-  
-       }
-
-     
-
+        // Add to cart
+        $_SESSION['cart'][] = array(
+            "pname" => $pname,
+            "color" => $color,
+            "size" => $size,
+            "pid" => $id,
+            "rack" => $rack,
+            "qty" => $qty,
+            "rate" => $rate,
+            "feets" => $feets,
+            "prstg" => $prstg,
+            "discount" => $discount,
+            "amount" => $amount,
+            "company_names" => $company_name,
+            "date" => $date,
+            "com_id" => $company_id,
+            "cus_id" => $cus_id,
+            "cus_name" => $cus_name,
+            "invoice" => $invoice
+        );
     }
-
-    
-
-    // bill data
-
-    if(isset($_POST['submit']))
-    {
-     $pname=$_POST['pname'];
-     $color=$_POST['color'];
-     $size=$_POST['size'];
-     $id=$_POST['id'];
-     $rack=$_POST['rack'];
-     $rate=$_POST['prate'];
-     $feets=$_POST['feets'];
-     $changerate=$_POST['changerate'];
-    //  if($changerate<$rate)
-    //  {
-    //   $rate=$changerate;
-      
-    //  }
-    //  echo "<script>alert('$rate')</script>"; 
-    
-    
-     $qty=$_POST['qty'];
-      
-     $prstg=$_POST['prstg'];
-     $discount=$_POST['discount'];
-     $amount=$_POST['amount'];
-
-
-
-      $date=$_POST['date'];
-     $company_name=$_POST['company_name'];
-
-
-     $cmp_id=mysqli_query($con,"SELECT company_id FROM products WHERE pid='$id'");
-     $company_ids=mysqli_fetch_assoc($cmp_id);
-     $company_id=$company_ids['company_id'];
-
-     $cus_id=$_POST['cus_id'];
-     $cus_blc=$_POST['blcn'];
-     $cus_name=$_POST['cus_name'];
-     $invoice=$_POST['invoice'];
-
-     $_SESSION['customer']=$cus_name;
-     $_SESSION['customerid']=$cus_id;
-     $_SESSION['blcn']=$cus_blc;
-
-   
-     
-      
-
-      // $fetch="SELECT sprice FROM products WHERE pid='$id'";
-      // $exec=mysqli_query($con,$fetch);
-      // $fet_data=mysqli_fetch_assoc($exec);
-
-      // $rate=$fet_data['sprice'];
-      
-    
-
-      $tprice=$rate*$feets*$qty;
-      $percentage=($tprice*$prstg)/100;
-
-      $discount=$percentage;
-      $amount=$tprice-$percentage;
-      if(empty($pname) || empty($color) || empty($size)   || empty($qty)){
-        $validationerror='<div class="alert alert-warning alert-dismissible fade show" role="alert">
-        <strong>Sir!</strong>Kindly Fill all the fields.
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-      </div>';
-        
-      }else{
-
-     $_SESSION['cart'][]=array(
-        "pname"=>$pname,
-        "color"=>$color,
-        "size"=>$size,
-        "pid"=>$id,
-        "rack"=>$rack,
-        "qty"=>$qty,
-        "rate"=>$rate,
-        "feets"=>$feets,
-        "prstg"=>$prstg,
-        "discount"=>$discount,
-        "amount"=>$amount,
-        "company_names"=>$company_name,
-        "date"=>$date,
-        "com_id"=>$company_id,
-        "cus_id"=>$cus_id,
-        "cus_name"=>$cus_name,
-        "invoice"=>$invoice
-
-      ); 
-     
-      
-      
-    }
-
-      
-
-  }
-
-  
- 
-  // foreach($_SESSION['cart'] as $dat)
-  // {
-   
-  // }
-  // print_r($_SESSION['cart']);
-  // exit;
+}
 ?>
 
 
@@ -360,10 +240,22 @@
                
 
                 <div class="col-md-2 mt-3 custom-colum-1 text-light">
+  <label for="date" class="form-label">Date:</label>
+  <input 
+    type="date" 
+    class="form-control custom-input" 
+    name="date" 
+    value="<?php 
+      // Keep same date after form submission
+      if (isset($_SESSION['selected_date'])) {
+          echo $_SESSION['selected_date'];
+      } else {
+          echo date('Y-m-d');
+      }
+    ?>"
+  >
+</div>
 
-                  <label for="date" class="form-label">Date:</label>
-
-                  <input type="date" class="form-control  custom-input" name="date" value="<?php echo date('Y-m-d');?>"> </div>
 
                 <div class="col-md-2 mt-3 custom-colum-1 text-light">
 
@@ -500,18 +392,17 @@
 
 
                    ?>
-
-                 <input type="text" readonly name="cus_id" value="<?php echo $cus_id; ?>"  class="form-control  custom-input" id="cusid"> 
+                 <input type="text" readonly name="cus_id" value="<?php echo $_SESSION['customerid'] ?? ''; ?>" class="form-control custom-input" id="cusid">
                 </div>
                     <div class="col-md-2 mt-3 custom-colum-1 text-dark">
 
                   <label for="invoiceNo" class="form-label">Customer Balance:</label>
                 
-                      <?php
-                      $cus_blcn=$_SESSION['blcn'];
-                      ?>
+                 <?php
+$cus_blcn = isset($_SESSION['blcn']) ? $_SESSION['blcn'] : '';
+?>
+<input type="text" readonly name="blcn" value="<?php echo $cus_blcn; ?>" class="form-control custom-input" id="blcn">
 
-                 <input type="text" readonly name="blcn"  value="<?php echo $cus_blc; ?>"  class="form-control  custom-input" id="blcn"> 
                 </div>
 
 
@@ -752,7 +643,7 @@
               <p class="mt-2">
               other: <input type="text" name="others" id="others">
               </p>
-              Total: <input type="text" name="totallyamount" id="totallyamount" readonly value="<?php echo  round($total); ?>"/>
+              Total: <input type="text" name="totallyamount" id="totallyamount" readonly value="<?php echo isset($total) ? round($total) : 0; ?>"/>
               <p>
               Less: <input type="text" name="less" id="less" style="margin-top: 10px;"/>
 

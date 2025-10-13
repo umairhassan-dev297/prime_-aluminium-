@@ -12,7 +12,31 @@
 
  }
 
+// Pagination setup
+$records_per_page = 25; // ✅ Show 25 records per page
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+if ($page < 1) $page = 1;
+$offset = ($page - 1) * $records_per_page;
 
+$total = 0;
+$filter_condition = "`status`=1";
+
+// Filter by date range
+if (isset($_POST['btn'])) {
+  $date1 = $_POST['date1'];
+  $date2 = $_POST['date2'];
+  $filter_condition .= " AND `date` BETWEEN '$date1' AND '$date2'";
+}
+
+// Count total records for pagination
+$count_sql = "SELECT COUNT(*) AS total FROM `companies` WHERE $filter_condition";
+$count_result = mysqli_query($con, $count_sql);
+$total_records = mysqli_fetch_assoc($count_result)['total'];
+$total_pages = ceil($total_records / $records_per_page);
+
+// Fetch paginated records
+$sql = "SELECT * FROM `companies` WHERE $filter_condition ORDER BY cid DESC LIMIT $offset, $records_per_page";
+$run = mysqli_query($con, $sql);
 
  
 
@@ -30,9 +54,6 @@
 
 
 
-$sql="SELECT * FROM `companies` WHERE `status`=1";
-
-$run=mysqli_query($con,$sql);
 
 
 
@@ -88,7 +109,12 @@ $run=mysqli_query($con,$sql);
 <?php require_once('header.php');?>
 
 ​
-
+<style>
+.dataTables_paginate,
+.dataTables_info {
+  display: none !important;
+}
+</style>
 <body>
 
   <!--start wrapper-->
@@ -255,16 +281,38 @@ $run=mysqli_query($con,$sql);
             </tbody>
 
          </table>
+   <!-- ✅ Pagination -->
+            <nav aria-label="Page navigation example">
+              <ul class="pagination justify-content-center">
+                <?php if ($page > 1): ?>
+                  <li class="page-item">
+                    <a class="page-link" href="?page=<?php echo $page - 1; ?>">Previous</a>
+                  </li>
+                <?php endif; ?>
 
-            </div>
+                <?php for ($i = 1; $i <= $total_pages; $i++): ?>
+                  <li class="page-item <?php if ($i == $page) echo 'active'; ?>">
+                    <a class="page-link" href="?page=<?php echo $i; ?>"><?php echo $i; ?></a>
+                  </li>
+                <?php endfor; ?>
 
+                <?php if ($page < $total_pages): ?>
+                  <li class="page-item">
+                    <a class="page-link" href="?page=<?php echo $page + 1; ?>">Next</a>
+                  </li>
+                <?php endif; ?>
+              </ul>
+            </nav>
+          </div>
+
+          <div class="text-center mt-3">
+            <span class="bg-light p-2 h4">Total: <?php echo $total; ?></span>
+          </div>
         </div>
-
-        </div>
-
-        </div>
-
-        </div>
+      </div>
+    </div>
+  </div>
+  <?php include('footer.php'); ?>
         <script type="text/javascript">
     $(".remove").click(function(){
         var id = $(this).parents("tr").attr("id");

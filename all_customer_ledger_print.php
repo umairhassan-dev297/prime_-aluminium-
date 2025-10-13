@@ -10,7 +10,7 @@
    header('Location:index.php');
 
  }
- $others=$_SESSION['others'];
+ $others=$_SESSION['others'] ?? '';
 
  if(isset($_SESSION['cart']))
  {

@@ -1,322 +1,150 @@
 <?php
+session_start();
+require_once('config/connection.php');
 
-  session_start();
+$validationerror = "";
+$totallyamount = 0;
+$_SESSION['company_name'] = '';
 
-  require_once('config/connection.php');
-  $validationerror="";
-  $totallyamount=0;
-  $_SESSION['company_name']='';
+if (!isset($_SESSION['id'])) {
+  header('Location:index.php');
+  exit;
+}
 
-  if(!isset($_SESSION['id']))
+// Date Handling (Fix for your issue)
+if (isset($_POST['date'])) {
+  $_SESSION['selected_date'] = $_POST['date']; // Store selected date in session
+}
 
-  {
+// If session has a date → use it; else show today's date
+$selected_date = $_SESSION['selected_date'] ?? date('Y-m-d');
 
-    header('Location:index.php');
+// Convert to display format dd-mm-yyyy
+$display_date = date('d-m-Y', strtotime($selected_date));
 
-  }
+// FETCH LAST IDS
+$fet1 = "SELECT `pid` FROM products ORDER BY `pid` DESC LIMIT 1";
+$run1 = mysqli_query($con, $fet1);
+$fet2 = "SELECT `cid` FROM companies ORDER BY `cid` DESC LIMIT 1";
+$runn2 = mysqli_query($con, $fet2);
 
-  $fet1="SELECT `pid` FROM products ORDER BY `pid` DESC LIMIT 1";
-  $run1=mysqli_query($con,$fet1);
-  $fet2="SELECT `cid` FROM companies ORDER BY `cid` DESC LIMIT 1";
-  $runn2=mysqli_query($con,$fet2);
- 
+// FETCH SERIAL NUMBER 
+$fetchserial = "SELECT `invoice` FROM `purchase` ORDER BY `invoice` DESC LIMIT 1";
+$runserial = mysqli_query($con, $fetchserial);
 
-  //FETCH SERIAL NUMBER 
-  $fetchserial="SELECT `invoice` FROM `purchase` ORDER BY `invoice` DESC LIMIT 1";
-  $runserial=mysqli_query($con,$fetchserial);
+// FETCH COMPANY 
+$sql = "SELECT `cid`,`cname` FROM `companies` WHERE `status`=1";
+$run = mysqli_query($con, $sql);
 
-   //FETCH COMPANY 
+// FETCH PRODUCT
+$sql2 = "SELECT DISTINCT `pname` FROM `products`";
+$run2 = mysqli_query($con, $sql2);
 
-   $sql="SELECT `cid`,`cname` FROM `companies`  WHERE `status`=1";
+// ADD NEW COMPANY
+if (isset($_POST['btn-company'])) {
+  $cid = $_POST['cid'];
+  $cname = $_POST['cname'];
+  $ccity = $_POST['ccity'];
+  $phone = $_POST['phone'];
+  $paidpayment = 0;
+  $com_date = date('Y-m-d');
 
-   $run=mysqli_query($con,$sql);
-
-
-
-   //FETCH PRODUCT
-
-   $sql2="SELECT DISTINCT  `pname` FROM `products`";
-
-   $run2=mysqli_query($con,$sql2);
-
-
-
-
-
-
-   //ADD NEW COMPANY...........................................................................
-
-
-
-   if(isset($_POST['btn-company']))
-
-     {
-
-      $cid=$_POST['cid'];
-
-      $cname=$_POST['cname'];
-
-      $ccity=$_POST['ccity'];
-
-      $phone=$_POST['phone'];
-      $paidpayment=0;
-      $com_date = date('Y-m-d');
-
-      if(empty($cid) || empty($cname) || empty($ccity) )
-      {
-       echo "<script>alert('Kindly Fill all the Fields');</script>";
-      }
-       else{
-
-      // $ins="INSERT INTO `companies`(`cid`,`cname`,`ccity`,`date`,`phone`,`advance`,`paid`)
-
-      //  VALUES ('$cid','$cname','$ccity','$com_date','$phone','$paidpayment','$unpaidpayment')";
-  $ins = "INSERT INTO `companies`(`cid`, `cname`, `ccity`, `date`, `phone`, `advance`) 
-       VALUES ('$cid','$cname','$ccity','$com_date','$phone','$paidpayment')";
-
-       if(mysqli_query($con,$ins))
-
-       {
-        $select_pname="SELECT * FROM `product_name` WHERE `name`='$pname'";
-        $run_pname=mysqli_query($con,$select_pname);
-        if(mysqli_num_rows($run_pname)>0)
-        {
-          $update_pname="UPDATE `product_name` SET `name`='$pname' WHERE `name`='$pname'";
-          mysqli_query($con,$update_pname);
-        
-        }else{
-          $insert_pname="INSERT INTO product_name (`name`) VALUES ('$pname')";
-          mysqli_query($con,$insert_pname);
-        }
-  
-  
-        $select_color="SELECT * FROM `product_color` WHERE `color`='$pcolor'";
-        $run_color=mysqli_query($con,$select_color);
-        if(mysqli_num_rows($run_color)>0)
-        {
-          $update_color="UPDATE `product_color` SET `color`='$pcolor' WHERE `color`='$pcolor'";
-          mysqli_query($con,$update_color);
-        
-        }else{
-          $insert_color="INSERT INTO product_color (`color`) VALUES ('$pcolor')";
-          mysqli_query($con,$insert_color);
-        }
-  
-  
-
-        echo "
-
-        <script>alert('Company Added Successfully')</script>
-
-        ";
-        echo "
-
-        <script>window.location.href='purchaseEntry.php'</script>
-   
-        ";
-       
-
-        
-
-      //  header("Location:purchaseEntry.php");
-
-      //  exit;
-
-       }else{
-
-        echo "
-
-        <script>alert('Fail to Add Company')</script>
-
-        ";
-
-
-
-       }
-
-     
-      }
+  if (empty($cid) || empty($cname) || empty($ccity)) {
+    echo "<script>alert('Kindly Fill all the Fields');</script>";
+  } else {
+    $ins = "INSERT INTO `companies`(`cid`, `cname`, `ccity`, `date`, `phone`, `advance`) 
+            VALUES ('$cid','$cname','$ccity','$com_date','$phone','$paidpayment')";
+    if (mysqli_query($con, $ins)) {
+      echo "<script>alert('Company Added Successfully');</script>";
+      echo "<script>window.location.href='purchaseEntry.php'</script>";
+    } else {
+      echo "<script>alert('Fail to Add Company');</script>";
     }
+  }
+}
 
-
-
-    //ADD NEW PRODUCT.......................................................................
-
-    if(isset($_POST['btn-product']))
-
-    {
-
-       $pid=$_POST['pid'];
-
-      $pname=$_POST['pname'];
-
-      $pcolor=$_POST['pcolor'];
-
-      $psize=$_POST['psize'];
-
-      $pprice=$_POST['pprice'];
-
-
-      $sprice=$_POST['sprice'];
-     
-
+// ADD NEW PRODUCT
+if (isset($_POST['btn-product'])) {
+  $pid = $_POST['pid'];
+  $pname = $_POST['pname'];
+  $pcolor = $_POST['pcolor'];
+  $psize = $_POST['psize'];
+  $pprice = $_POST['pprice'];
+  $sprice = $_POST['sprice'];
   $p_date = date('Y-m-d');
 
-  if(empty($pid) || empty($pname) || empty($pcolor) ||empty($psize)|| 
-  empty($sprice))
-  {
+  if (empty($pid) || empty($pname) || empty($pcolor) || empty($psize) || empty($sprice)) {
     echo "<script>alert('Kindly Fill all the Fields');</script>";
-  }else{
-  
-
-      $ins="INSERT INTO `products`(`pid`, `pname`, `color`, `size`,`pprice`, `sprice`,`qty`,`feet`,`rack`,`date`)
-
-       VALUES ('$pid','$pname','$pcolor','$psize','$pprice','$sprice',0,0,0,'$p_date')";
-
-       if(mysqli_query($con,$ins))
-
-       {
-
-        echo "
-
-        <script>alert('Product Added Successfully')</script>
-
-        ";
-
-        
-
-       header("Location:purchaseEntry.php");
-
-      //  exit();
-
-       }else{
-
-        echo "
-
-        <script>alert('Fail to Add Product')</script>
-
-        ";
-
-  
-
-       }
-
-      }
-
+  } else {
+    $ins = "INSERT INTO `products`(`pid`, `pname`, `color`, `size`,`pprice`, `sprice`,`qty`,`feet`,`rack`,`date`)
+            VALUES ('$pid','$pname','$pcolor','$psize','$pprice','$sprice',0,0,0,'$p_date')";
+    if (mysqli_query($con, $ins)) {
+      echo "<script>alert('Product Added Successfully');</script>";
+      header("Location:purchaseEntry.php");
+      exit;
+    } else {
+      echo "<script>alert('Fail to Add Product');</script>";
     }
+  }
+}
 
+// ADD PURCHASE RECORD
+if (isset($_POST['btn-purchase'])) {
+  $date = $_POST['date'];
+  $_SESSION['selected_date'] = $date; // Save latest selected date again
+  $invoice = $_POST['invoice'];
+  $cname = $_POST['company_name'];
+  $_SESSION['company_name'] = $cname;
 
+  $slc_c = "SELECT cid FROM companies WHERE cname='$cname'";
+  $run_c = mysqli_query($con, $slc_c);
+  while ($r = mysqli_fetch_assoc($run_c)) {
+    $cid = $r['cid'];
+  }
 
-    // ADD PURCHASE RECORD
+  $pname = $_POST['pname'];
+  $serial = $_POST['serial'];
+  $color = $_POST['color'];
+  $size = $_POST['size'];
+  $productid = $_POST['id'];
+  $rack = $_POST['rack'];
+  $qty = $_POST['qty'];
+  $rate = $_POST['rate'];
+  $prstg = $_POST['prstg'];
+  $discount = $_POST['discount'];
+  $amount = $_POST['amount'];
+  $totalamount = $amount + $discount;
 
+  if (empty($pname) || empty($color) || empty($size) || empty($rack) || empty($qty) || empty($rate)) {
+    $validationerror = '<div class="alert alert-warning alert-dismissible fade show" role="alert">
+    <strong>Error!</strong> Kindly Fill all the fields.
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>';
+  } else {
+    $_SESSION['carts'][] = array(
+      "date" => $date,
+      "invoice" => $invoice,
+      "cid" => $cid,
+      "cname" => $cname,
+      "serial" => $serial,
+      "pname" => $pname,
+      "color" => $color,
+      "size" => $size,
+      "productid" => $productid,
+      "rack" => $rack,
+      "qty" => $qty,
+      "rate" => $rate,
+      "prstg" => $prstg,
+      "discount" => $discount,
+      "amount" => $amount,
+      "totalamount" => $totalamount
+    );
+  }
+}
 
-
-    if(isset($_POST['btn-purchase']))
-
-    {
-
-      $date=$_POST['date'];
-      $invoice=$_POST['invoice'];
-      $cname=$_POST['company_name']; 
-    $_SESSION['company_name']=$cname;
-    $slc_c="SELECT cid FROM companies WHERE cname='$cname'";
-    $run_c=mysqli_query($con,$slc_c);
-    while($r=mysqli_fetch_assoc($run_c))
-    {
-      $cid=$r['cid'];
-   
-    }
-
-      $pname=$_POST['pname'];
-      $serial=$_POST['serial'];
-
-       $color=$_POST['color'];
-       $size=$_POST['size'];
-
-      $productid=$_POST['id'];
-      
-
-      $rack=$_POST['rack'];
-
-      $qty=$_POST['qty'];
-
-      // $feet=$_POST['feet'];
-
-       $rate=$_POST['rate'];
-      $prstg=$_POST['prstg'];
-      $discount=$_POST['discount'];
-      $amount=$_POST['amount'];
-      $totalamount=$amount+$discount;
-
-     
-
-      // $amount=$feet*$rate*$qty;
-
-     
-if(empty($pname) || empty($color) || empty($size) || empty($rack) || empty($qty) || 
- empty($rate))
-{
-  $validationerror='<div class="alert alert-warning alert-dismissible fade show" role="alert">
-  <strong>Error!</strong>Kindly Fill all the fields.
-  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-</div>';
-}else{
-      $_SESSION['carts'][]=array(
-        "date"=>$date,
-        "invoice"=>$invoice,
-        "cid"=>$cid,
-        "cname"=>$cname,
-        "serial"=>$serial,
-        "pname"=>$pname,
-        "color"=>$color,
-        "size"=>$size,
-        "productid"=>$productid,
-        "rack"=>$rack,
-        "qty"=>$qty,
-        
-        "rate"=>$rate,
-        "prstg"=>$prstg,
-        "discount"=>$discount,
-        "amount"=>$amount,
-        "totalamount"=>$totalamount,
-       
-         
-      );
-
-
-
-
-
-      // $insert="INSERT INTO `purchase`(`sno`, `pname`, `color`, `size`, `rack`, `qty`, `feets`, `rate`
-
-      // , `age`, `discount`, `amount`, `date`) VALUES ('$sno','$name','$color','$size',
-
-      // '$rack','$qty','$feet','$rate','$age','$discount','$amount','$date')";
-
-      // if(mysqli_query($con,$insert))
-
-      // {
-
-      //   header("Location:purchaseEntry.php");
-
-      //   exit;
-
-      // }
-
-      }
-
-    }
-
-
-
-    // FETCH PURCHSE 
-
-      $fetch="SELECT * FROM `purchase` WHERE `status`=1";
-
-      $exe=mysqli_query($con,$fetch);
-
-
-
+// FETCH PURCHASE
+$fetch = "SELECT * FROM `purchase` WHERE `status`=1";
+$exe = mysqli_query($con, $fetch);
 ?>
 
 
@@ -376,11 +204,17 @@ if(empty($pname) || empty($color) || empty($size) || empty($rack) || empty($qty)
                 <h3 class="heading text-light">Purchase Entry</h3><div id="iddata"></div>
                 <div class="comp"></div>
 
-                <div class="col-md-2 mt-3 custom-colum-1 text-dark">
-
-                  <label for="date" class="form-label text-light">Date:</label>
-
-                  <input type="date" name="date" value="<?php echo date('Y-m-d');?>" class="form-control  custom-input" id="date"> </div>
+               <!-- Date Field -->
+  <div class="col-md-2 mt-3 custom-colum-1 text-dark">
+    <label for="date" class="form-label text-light">Date:</label>
+    <input 
+      type="date" 
+      name="date" 
+      id="date" 
+      class="form-control custom-input"
+      value="<?php echo $selected_date; ?>"
+    >
+  </div>
 
                 <div class="  col-md-2 mt-3 custom-colum-1 text-dark">
                   
@@ -600,8 +434,7 @@ if(empty($pname) || empty($color) || empty($size) || empty($rack) || empty($qty)
 <th class="custom-header">
 
 <label for="rate" class="form-label text-light">Rate:</label>
-
-<input name="rate"  autocomplete="off"   type="text" class="form-control table-content" id="rate" value="<?php echo $row['sprice'];?>"> </th>
+<input name="rate" autocomplete="off" type="text" class="form-control table-content" id="rate" value="<?php echo isset($row['sprice']) ? $row['sprice'] : ''; ?>">
 
 
                       

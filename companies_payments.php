@@ -1,85 +1,42 @@
 <?php
+session_start();
+require_once('config/connection.php');
 
- session_start();
+if (!isset($_SESSION['id'])) {
+    header('Location:index.php');
+    exit;
+}
 
- require_once('config/connection.php');
+$totalnewbalance = 0;
+$totalpayments = 0;
+$totaloldbalance = 0;
 
- if(!isset($_SESSION['id']))
+// ✅ Pagination setup
+$records_per_page = 25;
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+$offset = ($page - 1) * $records_per_page;
 
- {
+// ✅ Count total records
+$total_query = mysqli_query($con, "SELECT COUNT(*) as total FROM `company_payments` WHERE `status`=1");
+$total_row = mysqli_fetch_assoc($total_query);
+$total_records = $total_row['total'];
+$total_pages = ceil($total_records / $records_per_page);
 
-   header('Location:index.php');
+// ✅ Fetch paginated records
+$sql = "SELECT * FROM `company_payments` WHERE `status`=1 ORDER BY id DESC LIMIT $offset, $records_per_page";
+$run = mysqli_query($con, $sql);
 
- }
- $totalnewbalance=0;
- $totalpayments=0;
- $totaloldbalance;
-
-
-
- 
-
-//  $date=date('Y-m-d');
-
-//  $ins=" UPDATE  `customers` SET `date`='$date'";
-
-//  mysqli_query($con,$ins);
-
- 
-
-
-
- ///FETCH PRODUCTS DATA CODE
-
-
-
-$sql="SELECT * FROM `company_payments` WHERE `status`=1";
-
-$run=mysqli_query($con,$sql);
-
-
-
-
-
-// PRODUCTS DELETE CODE
-
-  if(isset($_GET['del']))
-
-  {
-
-    $dell_id=$_GET['del'];
-
-    $dell="DELETE  FROM `company_payments` WHERE id='$dell_id'";
-
-    if(mysqli_query($con,$dell))
-
-    {
-
-        echo "
-
-        <script>alert('Company Record Deleted Successfully')</script>
-
-        ";
-
-    }else{
-
-        echo "
-
-        <script>alert('Fail to Delete Company Record')</script>
-
-        ";
-
+// ✅ Delete record
+if (isset($_GET['del'])) {
+    $dell_id = $_GET['del'];
+    $dell = "DELETE FROM `company_payments` WHERE id='$dell_id'";
+    if (mysqli_query($con, $dell)) {
+        echo "<script>alert('Company Record Deleted Successfully'); window.location='customers.php';</script>";
+    } else {
+        echo "<script>alert('Fail to Delete Company Record');</script>";
     }
-
-  }
-
-
-
+}
 ?>
-
-
-
-  
 
 
 
@@ -92,7 +49,12 @@ $run=mysqli_query($con,$sql);
 <?php require_once('header.php');?>
 
 ​
-
+<style>
+.dataTables_paginate,
+.dataTables_info {
+  display: none !important;
+}
+</style>
 <body>
 
   <!--start wrapper-->
@@ -292,6 +254,57 @@ $run=mysqli_query($con,$sql);
             </tbody>
 
          </table>
+
+<!-- PAGINATION LINKS -->
+<div class="d-flex justify-content-center mt-3">
+  <nav aria-label="Page navigation example">
+    <ul class="pagination pagination-sm">
+      <!-- Previous Button -->
+      <?php if($page > 1): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page-1; ?>">Previous</a>
+        </li>
+      <?php endif; ?>
+
+      <!-- Dynamic Numbered Links -->
+      <?php 
+      $range = 3; // show 3 pages before & after current
+      $start = max(1, $page - $range);
+      $end = min($total_pages, $page + $range);
+
+      if ($start > 1) {
+          echo '<li class="page-item"><a class="page-link" href="?page=1">1</a></li>';
+          if ($start > 2) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+      }
+
+      for ($i = $start; $i <= $end; $i++) {
+          $active = ($i == $page) ? 'active' : '';
+          echo "<li class='page-item $active'><a class='page-link' href='?page=$i'>$i</a></li>";
+      }
+
+      if ($end < $total_pages) {
+          if ($end < $total_pages - 1) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+          echo "<li class='page-item'><a class='page-link' href='?page=$total_pages'>$total_pages</a></li>";
+      }
+      ?>
+
+      <!-- Next Button -->
+      <?php if($page < $total_pages): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page+1; ?>">Next</a>
+        </li>
+      <?php endif; ?>
+    </ul>
+  </nav>
+</div>
+
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>  
+
          <div class="container overflow-hidden">
   <div class="row gy-5 h5">
     <div class="col-4">

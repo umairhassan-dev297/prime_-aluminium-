@@ -20,32 +20,41 @@
 
 
  
+// =================== PAGINATION CONFIG ===================
+$records_per_page = 25; // Number of rows per page
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+if ($page < 1) $page = 1;
+$offset = ($page - 1) * $records_per_page;
 
-//  $date=date('Y-m-d');
+// =================== MAIN QUERY ===================
+$sql = "SELECT purchase.pname, purchase.color, purchase.size, purchase.qty AS purchase_qty,
+purchase.rate, purchase.date, purchase.company_name,
+sales.id AS sale_id, sales.cus_name, sales.qty AS sale_qty,
+sales.invoice, sales.date AS sale_date, sales.feets AS sale_feet
+FROM purchase
+LEFT JOIN sales ON purchase.productid = sales.pid
+LIMIT $records_per_page OFFSET $offset";
 
-//  $ins=" UPDATE  `products` SET `date`='$date'";
+$run = mysqli_query($con, $sql);
 
-//  mysqli_query($con,$ins);
+// =================== COUNT TOTAL RECORDS ===================
+$count_query = mysqli_query($con, "SELECT COUNT(*) AS total FROM purchase");
+$total_rows = mysqli_fetch_assoc($count_query)['total'];
+$total_pages = ceil($total_rows / $records_per_page);
 
- 
-
-
-
- ///FETCH PRODUCTS DATA CODE
-
-
-
-$sql="SELECT `purchase`.`pname`, `purchase`.`color`, `purchase`.`size`, `purchase`.`qty` as 
-purchase_qty, `purchase`.`rate`, `purchase`.`date`, `purchase`.`company_name`,sales.id as 
-sale_id,sales.cus_name,sales.qty as sale_qty, sales.invoice ,sales.date as sale_date,sales.feets as
- sale_feet FROM `purchase` LEFT JOIN `sales` ON `purchase`.`productid` = `sales`.`pid`";
-$run=mysqli_query($con,$sql);
 
 ?>
 
 <!doctype html>
 <html lang="en" class="light-theme">
 <?php require_once('header.php');?>
+<style>
+.dataTables_paginate,
+.dataTables_info {
+  display: none !important;
+}
+</style>
+
 <body>
   <!--start wrapper-->
   <div class="wrapper">
@@ -260,17 +269,55 @@ include('sidebar/sidebar.php');
             </tbody>
 
          </table>
+<!-- PAGINATION LINKS -->
+<div class="d-flex justify-content-center mt-3">
+  <nav aria-label="Page navigation example">
+    <ul class="pagination pagination-sm">
+      <!-- Previous Button -->
+      <?php if($page > 1): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page-1; ?>">Previous</a>
+        </li>
+      <?php endif; ?>
 
-            </div>
+      <!-- Dynamic Numbered Links -->
+      <?php 
+      $range = 3; // show 3 pages before & after current
+      $start = max(1, $page - $range);
+      $end = min($total_pages, $page + $range);
 
+      if ($start > 1) {
+          echo '<li class="page-item"><a class="page-link" href="?page=1">1</a></li>';
+          if ($start > 2) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+      }
+
+      for ($i = $start; $i <= $end; $i++) {
+          $active = ($i == $page) ? 'active' : '';
+          echo "<li class='page-item $active'><a class='page-link' href='?page=$i'>$i</a></li>";
+      }
+
+      if ($end < $total_pages) {
+          if ($end < $total_pages - 1) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+          echo "<li class='page-item'><a class='page-link' href='?page=$total_pages'>$total_pages</a></li>";
+      }
+      ?>
+
+      <!-- Next Button -->
+      <?php if($page < $total_pages): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page+1; ?>">Next</a>
+        </li>
+      <?php endif; ?>
+    </ul>
+  </nav>
+</div>
+
+
+          </div>
         </div>
-
-        </div>
-
-        </div>
-
-        </div>
-
+      </div>
+    </div>
+  </div>
       
         <?php include('footer.php');?>
 

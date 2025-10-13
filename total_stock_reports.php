@@ -16,41 +16,34 @@
  //FETCH COMPANY NAME FROM COMPANY TABLE
 
 $fetch_companies=mysqli_query($con,"SELECT DISTINCT `pname` FROM `products` WHERE  `status`=1 AND `qty`>0");
-// if(mysqli_num_rows($fetch_companies)>0)
-// {
-//     echo "<script>alert(1)</script>";
-
-// }
-
-
- 
-
-//  $date=date('Y-m-d');
-
-//  $ins=" UPDATE  `products` SET `date`='$date'";
-
-//  mysqli_query($con,$ins);
-
- 
 
 
 
- ///FETCH PRODUCTS DATA CODE
+// PAGINATION CONFIG
+$records_per_page = 25;
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+$offset = ($page - 1) * $records_per_page;
 
+// FILTER HANDLING
+$product_name = isset($_POST['product_name']) ? $_POST['product_name'] : (isset($_GET['product_name']) ? $_GET['product_name'] : null);
 
+if (!empty($product_name)) {
+    $count_query = "SELECT COUNT(*) AS total FROM `products` WHERE `status`=1 AND `qty`>0 AND pname='$product_name'";
+    $query = "SELECT * FROM `products` WHERE `status`=1 AND `qty`>0 AND pname='$product_name' LIMIT $records_per_page OFFSET $offset";
+} else {
+    $count_query = "SELECT COUNT(*) AS total FROM `products` WHERE `status`=1 AND `qty`>0";
+    $query = "SELECT * FROM `products` WHERE `status`=1 AND `qty`>0 LIMIT $records_per_page OFFSET $offset";
+}
 
-$sql="SELECT * FROM `products` WHERE `status`=1 AND `qty`>0";
+// TOTAL RECORDS
+$count_result = mysqli_query($con, $count_query);
+$count_row = mysqli_fetch_assoc($count_result);
+$total_records = isset($count_row['total']) ? $count_row['total'] : 0;
+$total_pages = ($total_records > 0) ? ceil($total_records / $records_per_page) : 1;
 
-$run=mysqli_query($con,$sql);
+// FETCH RECORDS
+$run = mysqli_query($con, $query);
 
-
-///FETCH CUSTUMER  DATA CID
-
-
-
-// $sql2="SELECT `cid`,`cname` FROM `customers`";
-
-// $run2=mysqli_query($con,$sql2);
 
 
 
@@ -105,7 +98,12 @@ $run=mysqli_query($con,$sql);
 ​
 <?php require_once('header.php');?>
 
-​
+​<style>
+.dataTables_paginate,
+.dataTables_info {
+  display: none !important;
+}
+</style>
 
 <body>
 
@@ -245,7 +243,7 @@ include('sidebar/sidebar.php');
                         // print_r($row_filter);
                         
                         ?>
-                       <tr id="<?php echo $row_filter['id'];?>">
+                       <tr id="<?php echo $row_filter['pid'];?>">
                        
              
              <td><?php echo $sno++?></td>
@@ -299,7 +297,7 @@ include('sidebar/sidebar.php');
 
 
                   <?php 
-                 
+
 
                    while($row=mysqli_fetch_assoc($run))
 
@@ -318,7 +316,7 @@ include('sidebar/sidebar.php');
 
                     ?>
 
-                      <tr id="<?php echo $row['id'];?>">
+                      <tr id="<?php echo $row['pid'];?>">
 
                         <td><?php echo $sno++?></td>
 
@@ -373,10 +371,48 @@ include('sidebar/sidebar.php');
                   
 
          </table>
+<!-- PAGINATION LINKS -->
+<div class="d-flex justify-content-center mt-3">
+  <nav aria-label="Page navigation example">
+    <ul class="pagination pagination-sm">
+      <!-- Previous Button -->
+      <?php if($page > 1): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page-1; ?>">Previous</a>
+        </li>
+      <?php endif; ?>
 
-         
+      <!-- Dynamic Numbered Links -->
+      <?php 
+      $range = 3; // show 3 pages before & after current
+      $start = max(1, $page - $range);
+      $end = min($total_pages, $page + $range);
 
-            </div>
+      if ($start > 1) {
+          echo '<li class="page-item"><a class="page-link" href="?page=1">1</a></li>';
+          if ($start > 2) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+      }
+
+      for ($i = $start; $i <= $end; $i++) {
+          $active = ($i == $page) ? 'active' : '';
+          echo "<li class='page-item $active'><a class='page-link' href='?page=$i'>$i</a></li>";
+      }
+
+      if ($end < $total_pages) {
+          if ($end < $total_pages - 1) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+          echo "<li class='page-item'><a class='page-link' href='?page=$total_pages'>$total_pages</a></li>";
+      }
+      ?>
+
+      <!-- Next Button -->
+      <?php if($page < $total_pages): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page+1; ?>">Next</a>
+        </li>
+      <?php endif; ?>
+    </ul>
+  </nav>
+</div>
             <div class="row">
             <div style="margin-left: 25%;" class="border bg-light col-3"><h3>Total Stock:<?php echo $total; ?></h3></div>
             <div style="text-align:center;" class="border bg-light col-4"><h3>Total Stock Value:<?php echo $grandstockvalue; ?></h3></div>

@@ -30,7 +30,7 @@ $fetch_staff=mysqli_query($con,"SELECT * FROM `staff` WHERE `status`=1");
    $amount=$_POST['amount'];
 
    $type=$_POST['type'];
-   $staff=$_POST['staff'];
+   $staff=$_POST['staff'] ?? '';
 
    $des=$_POST['des'];
 

@@ -11,32 +11,20 @@
    header('Location:index.php');
 
  }
+// ✅ PAGINATION SETUP
+$records_per_page = 25; // you can change the limit
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+if ($page < 1) $page = 1;
+$offset = ($page - 1) * $records_per_page;
 
+// ✅ COUNT TOTAL RECORDS
+$total_records_query = mysqli_query($con, "SELECT COUNT(*) AS total FROM `cashout`");
+$total_records = mysqli_fetch_assoc($total_records_query)['total'];
+$total_pages = ceil($total_records / $records_per_page);
 
-
- 
-
-//  $date=date('Y-m-d');
-
-//  $ins=" UPDATE  `customers` SET `date`='$date'";
-
-//  mysqli_query($con,$ins);
-
- 
-
-
-
- ///FETCH PRODUCTS DATA CODE
-
-
-
-$sql="SELECT * FROM `cashout`";
-
-$run=mysqli_query($con,$sql);
-
-
-
-
+// ✅ FETCH RECORDS FOR CURRENT PAGE
+$sql = "SELECT * FROM `cashout` ORDER BY id DESC LIMIT $records_per_page OFFSET $offset";
+$run = mysqli_query($con, $sql);
 ?>
 
 
@@ -54,7 +42,12 @@ $run=mysqli_query($con,$sql);
 <?php require_once('header.php');?>
 
 ​
-
+<style>
+.dataTables_paginate,
+.dataTables_info {
+  display: none !important;
+}
+</style>
 <body>
 
   <!--start wrapper-->
@@ -184,28 +177,55 @@ $run=mysqli_query($con,$sql);
             </tbody>
 
          </table>
-          <center>
-             <div>
-                <span class="h3 bg-light border rounded p-2">
-                  Total Amount:<?php echo $total; ?>
-                </span>
 
-             </div>
-          </center>
-         <div class="container overflow-hidden">
- 
+          <div class="d-flex justify-content-center mt-3">
+  <nav aria-label="Page navigation example">
+    <ul class="pagination pagination-sm">
+      <!-- Previous Button -->
+      <?php if($page > 1): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page-1; ?>">Previous</a>
+        </li>
+      <?php endif; ?>
+
+      <!-- Dynamic Numbered Links -->
+      <?php 
+      $range = 3; // show 3 pages before & after current
+      $start = max(1, $page - $range);
+      $end = min($total_pages, $page + $range);
+
+      if ($start > 1) {
+          echo '<li class="page-item"><a class="page-link" href="?page=1">1</a></li>';
+          if ($start > 2) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+      }
+
+      for ($i = $start; $i <= $end; $i++) {
+          $active = ($i == $page) ? 'active' : '';
+          echo "<li class='page-item $active'><a class='page-link' href='?page=$i'>$i</a></li>";
+      }
+
+      if ($end < $total_pages) {
+          if ($end < $total_pages - 1) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+          echo "<li class='page-item'><a class='page-link' href='?page=$total_pages'>$total_pages</a></li>";
+      }
+      ?>
+
+      <!-- Next Button -->
+      <?php if($page < $total_pages): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page+1; ?>">Next</a>
+        </li>
+      <?php endif; ?>
+    </ul>
+  </nav>
 </div>
 
-            </div>
 
+          </div>
         </div>
-
-        </div>
-
-        </div>
-
-        </div>
-
+      </div>
+    </div>
+  </div>
       
         <?php include('footer.php');?>
 

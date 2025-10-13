@@ -1,39 +1,44 @@
-
 <?php
- session_start();
- require_once('config/connection.php');
+session_start();
+require_once('config/connection.php');
 
- if(!isset($_SESSION['id']))
+if(!isset($_SESSION['id'])) {
+    header('Location:index.php');
+    exit;
+}
 
- {
+$id = $_GET['id'] ?? 0; // Added null coalescing for safety
 
-   header('Location:index.php');
+$sql = "SELECT * FROM `company_payments` WHERE cid='$id'";
+$run = mysqli_query($con, $sql);
 
- }
+$com = mysqli_query($con, "SELECT `name` FROM `company_payments` WHERE cid='$id' LIMIT 1");
 
- $id=$_GET['id'];
+// FIX: Check if query returned results before fetching
+$company = "N/A"; // Default value
+if($com && mysqli_num_rows($com) > 0) {
+    $row_c = mysqli_fetch_assoc($com);
+    $company = $row_c['name'] ?? 'N/A';
+} else {
+    // Handle case when no company found
+    $company = "Company Not Found";
+}
 
- $sql="SELECT * FROM `company_payments` WHERE cid='$id'";
-
-$run=mysqli_query($con,$sql);
-
-$com=mysqli_query($con,"SELECT `name` FROM `company_payments` WHERE cid='$id' LIMIT 1");
-$row_c=mysqli_fetch_assoc($com);
-$company=$row_c['name'];
-
+// Also check if main query has results
+$hasRecords = ($run && mysqli_num_rows($run) > 0);
 
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
-
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>bill</title>
 </head>
 <style>
+    /* Your CSS remains the same */
     /* -------------------------------------
     GLOBAL
     A very basic CSS reset
@@ -305,80 +310,63 @@ a {
             <div class="content">
                 <table width="100%" cellpadding="0" cellspacing="0">
                     <tbody>
-                        <!-- <tr>
-                            <td class="content-block" colspan="3">
-                                <h2 style="text-align:center; font-weight: 700;">Abid & Company</h2>
-                            </td>
-                        </tr> -->
                         <tr>
-                            <tr>
-                                <span>Company Name:<?php echo $company; ?></span>
-                            </tr>
+                            <td class="content-block" colspan="3">
+                                <h2 style="text-align:center; font-weight: 700;">Company Ledger Report</h2>
+                            </td>
+                        </tr>
+                        <tr>
                             <td colspan="3" class="content-block">
+                                <div style="margin-bottom: 20px;">
+                                    <span style="font-weight: bold; font-size: 16px;">Company Name: <?php echo htmlspecialchars($company); ?></span>
+                                </div>
                                 <table class="invoice">
                                     <tbody>
-                                       
                                         <tr>
                                             <td>
+                                                <?php if($hasRecords): ?>
                                                 <table class="invoice-items" cellpadding="0" cellspacing="0">
-                                                    
-                                                        <thead>
+                                                    <thead>
+                                                        <tr>
                                                             <th>Description of Payment</th>
                                                             <th>Debit</th>
                                                             <th>Credit</th>
                                                             <th>NewBalance</th>
                                                             <th>Date</th>
-                                                           
-                                                        </thead>
-
-                                                        <tbody>
-                                                             <?php
-                                                             while($row=mysqli_fetch_assoc($run))
-                                                             { ?>
-                                                                  <tr>
-                                                                     <td style="width:auto;"><?php echo $row['description'] ?></td>
-                                                                     <td><?php echo $row['balance'] ?></td>
-                                                                     <td><?php echo $row['newpayment'] ?></td>
-                                                                     <td><?php echo $row['newbalance'] ?></td>
-                                                                     <td><?php echo $row['date'] ?></td>
-                                                                  </tr>
-
-                                                            <?php }
-
-                                                             ?>
-                                                           
-                                                        </tbody>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <?php while($row = mysqli_fetch_assoc($run)): ?>
+                                                            <tr>
+                                                                <td style="width:auto;"><?php echo htmlspecialchars($row['description'] ?? ''); ?></td>
+                                                                <td><?php echo htmlspecialchars($row['balance'] ?? ''); ?></td>
+                                                                <td><?php echo htmlspecialchars($row['newpayment'] ?? ''); ?></td>
+                                                                <td><?php echo htmlspecialchars($row['newbalance'] ?? ''); ?></td>
+                                                                <td><?php echo htmlspecialchars($row['date'] ?? ''); ?></td>
+                                                            </tr>
+                                                        <?php endwhile; ?>
+                                                    </tbody>
                                                 </table>
+                                                <?php else: ?>
+                                                    <div style="text-align: center; padding: 40px; color: #666;">
+                                                        <p>No records found for this company.</p>
+                                                    </div>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>                                    
                                     </tbody>
                                 </table>
                             </td>
                         </tr>
-                    
-                   
-
-                 
-                       
                     </tbody>
                 </table>
-                <!-- <table width="100%" cellpadding="0" cellspacing="0" style="background:#000; color: #fff; padding: 5px 10px;">
-                    <tbody style="margin-top:20px;">
-                         <tr>
-                            <td colspan="3" class="content-block" style="text-align: center;" > 4, Saeed Park Fatima Jinnah Road, Sargodha </td>
-                        </tr>
-                        <tr style="text-align:center;">
-                            <td style="color: #fff;"><b style="display:block; text-align: center;">Email:</b> subhanabid726@gmail.com</td>
-                            <td style="color: #fff; padding: 0 15px;"><b style="display:block; text-align: center;">Phone:</b> 048-3255124 , 048-3255018</td>
-                            <td style="color: #fff;"><b style="display:block; text-align: center;">Mobile:</b> 0323-6125603</td>
-                        </tr>
-                    </tbody>
-                </table> -->
             </div>
         </div>
     </div>
     <script>
+        <?php if($hasRecords): ?>
         window.print();
+        <?php endif; ?>
     </script>
 </body>
 </html>

@@ -341,7 +341,6 @@ th {
                                                             <th>Balance</th>
 
                                                             
-                                                            
                                                         </thead>
 
                                                         <tbody>
@@ -356,7 +355,7 @@ th {
                                                                
                                                              
                                                              ?>
-                                                               <tr id="<?php echo $row['id'];?>">
+                                                               <tr id="<?php echo $row['cid'];?>">
                                                                <td><?php echo $row['cid'];?></td>
 
                                                                 <td><?php echo $row['cname'];?></td>

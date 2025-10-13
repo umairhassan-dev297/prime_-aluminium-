@@ -27,14 +27,12 @@
 
 
 
- ///FETCH PRODUCTS DATA CODE
-
-
- $invoice_no=$_GET['invoice_no'];
-$sql="SELECT `invoice`,`pname`,`cashparty`, `com_name`,`color`, `size`, `rack`, `qty`,  `rate`, `age`, `discount`, `amount`, 
+// FETCH PRODUCTS DATA CODE
+$invoice_no = $_GET['invoice_no'] ?? '';
+$sql = "SELECT `id`, `invoice`, `pname`, `cashparty`, `com_name`, `color`, `size`, `rack`, `qty`, `rate`, `age`, `discount`, `amount`, 
 `date`, `cus_name` FROM `sales` WHERE `invoice`='$invoice_no' AND `status`=1";
 
-$run=mysqli_query($con,$sql);
+$run = mysqli_query($con, $sql);
 
 
 
@@ -45,7 +43,6 @@ $run=mysqli_query($con,$sql);
 $sql2="SELECT `cid`,`cname` FROM `customers` WHERE `status`=1";
 
 $run2=mysqli_query($con,$sql2);
-
 
 
 

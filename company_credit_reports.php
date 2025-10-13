@@ -1,88 +1,61 @@
 <?php
+session_start();
+require_once('config/connection.php');
+$total = 0;
 
- session_start();
+if (!isset($_SESSION['id'])) {
+    header('Location:index.php');
+}
 
- require_once('config/connection.php');
- $total=0;
- if(!isset($_SESSION['id']))
+// ===========================
+// PAGINATION SETUP
+// ===========================
+$records_per_page = 25; // records per page
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+if ($page < 1) $page = 1;
+$offset = ($page - 1) * $records_per_page;
 
- {
+// ===========================
+// BASE QUERY
+// ===========================
+$where = "`status`=1";
+if (isset($_POST['btn']) && !empty($_POST['company_name'])) {
+    $company_name = mysqli_real_escape_string($con, $_POST['company_name']);
+    $where .= " AND cname='$company_name'";
+}
 
-   header('Location:index.php');
+// ===========================
+// COUNT TOTAL RECORDS
+// ===========================
+$count_query = "SELECT COUNT(*) AS total_records FROM `companies` WHERE $where";
+$count_result = mysqli_query($con, $count_query);
+$count_row = mysqli_fetch_assoc($count_result);
+$total_records = $count_row['total_records'];
+$total_pages = ceil($total_records / $records_per_page);
 
- }
+// ===========================
+// FETCH DATA WITH PAGINATION
+// ===========================
+$sql = "SELECT * FROM `companies` WHERE $where LIMIT $offset, $records_per_page";
+$run = mysqli_query($con, $sql);
 
+// ===========================
+// FETCH COMPANY LIST FOR FILTER
+// ===========================
+$select_customer = mysqli_query($con, "SELECT cname FROM companies WHERE `status`=1");
 
-
- 
-
-//  $date=date('Y-m-d');
-
-//  $ins=" UPDATE  `products` SET `date`='$date'";
-
-//  mysqli_query($con,$ins);
-
- 
-
-
-
- ///FETCH PRODUCTS DATA CODE
-
-
-
-$sql="SELECT * FROM `companies` WHERE `status`=1";
-
-$run=mysqli_query($con,$sql);
-
-$select_customer=mysqli_query($con,"SELECT cname FROM companies WHERE `status`=1");
-
-
-///FETCH CUSTUMER  DATA CID
-
-
-
-// $sql2="SELECT `cid`,`cname` FROM `customers`";
-
-// $run2=mysqli_query($con,$sql2);
-
-
-
-
-
-// PRODUCTS DELETE CODE
-
-  if(isset($_GET['del']))
-
-  {
-
-    $dell_id=$_GET['del'];
-
-    $dell="DELETE  FROM purchase WHERE id='$dell_id'";
-
-    if(mysqli_query($con,$dell))
-
-    {
-
-        echo "
-
-        <script>alert('Purchase Deleted Successfully')</script>
-
-        ";
-
-    }else{
-
-        echo "
-
-        <script>alert('Fail to Delete Purhase')</script>
-
-        ";
-
+// ===========================
+// DELETE FUNCTIONALITY
+// ===========================
+if (isset($_GET['del'])) {
+    $dell_id = $_GET['del'];
+    $dell = "DELETE FROM purchase WHERE id='$dell_id'";
+    if (mysqli_query($con, $dell)) {
+        echo "<script>alert('Purchase Deleted Successfully');window.location.href='company_credit_reports.php';</script>";
+    } else {
+        echo "<script>alert('Fail to Delete Purchase');</script>";
     }
-
-  }
-
-
-
+}
 ?>
 
 
@@ -98,7 +71,12 @@ $select_customer=mysqli_query($con,"SELECT cname FROM companies WHERE `status`=1
 ​
 <?php require_once('header.php');?>
 
-​
+​<style>
+.dataTables_paginate,
+.dataTables_info {
+  display: none !important;
+}
+</style>
 
 <body>
 
@@ -358,10 +336,49 @@ include('sidebar/sidebar.php');
                   
 
          </table>
+<!-- PAGINATION LINKS -->
+<div class="d-flex justify-content-center mt-3">
+  <nav aria-label="Page navigation example">
+    <ul class="pagination pagination-sm">
+      <!-- Previous Button -->
+      <?php if($page > 1): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page-1; ?>">Previous</a>
+        </li>
+      <?php endif; ?>
 
-         
+      <!-- Dynamic Numbered Links -->
+      <?php 
+      $range = 3; // show 3 pages before & after current
+      $start = max(1, $page - $range);
+      $end = min($total_pages, $page + $range);
 
-            </div>
+      if ($start > 1) {
+          echo '<li class="page-item"><a class="page-link" href="?page=1">1</a></li>';
+          if ($start > 2) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+      }
+
+      for ($i = $start; $i <= $end; $i++) {
+          $active = ($i == $page) ? 'active' : '';
+          echo "<li class='page-item $active'><a class='page-link' href='?page=$i'>$i</a></li>";
+      }
+
+      if ($end < $total_pages) {
+          if ($end < $total_pages - 1) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+          echo "<li class='page-item'><a class='page-link' href='?page=$total_pages'>$total_pages</a></li>";
+      }
+      ?>
+
+      <!-- Next Button -->
+      <?php if($page < $total_pages): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page+1; ?>">Next</a>
+        </li>
+      <?php endif; ?>
+    </ul>
+  </nav>
+</div>
+
             <div style="margin-left: 35%;" class="border bg-light col-4"><h3>GrandTotal:<?php echo $total; ?></h3></div>
 
         </div>

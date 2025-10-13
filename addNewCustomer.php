@@ -3,7 +3,7 @@
     session_start();
 
     require_once('config/connection.php');
-    $iderrors="";
+   $iderrors = $nameerror = $cityerror = "";
     $sql="SELECT `cid` FROM customers ORDER BY `cid` DESC LIMIT 1";
  $run=mysqli_query($con,$sql);
     if(!isset($_SESSION['id']))

@@ -11,14 +11,14 @@
 
  }
  $invoice_no=$_GET['id'];
- $sql_single=mysqli_query($con,"SELECT `date`,`others`, `cus_name`,`invoice` 
+ $sql_single=mysqli_query($con,"SELECT `date`,`others`,`pname`,`invoice` 
  FROM `purchase` WHERE `invoice`='$invoice_no' AND `status`=1");
  $fetch=mysqli_fetch_assoc($sql_single);
 
 
  $sql=mysqli_query($con,"SELECT *
  FROM `purchase` WHERE `invoice`='$invoice_no' AND `status`=1");
- 
+ $others = isset($fetch['others']) ? $fetch['others'] : 0;
 
 ?>
 
@@ -315,7 +315,7 @@ a {
                                     <tbody>
                                         <tr>
                                            
-                                              <td><?php echo $fetch['cus_name'];?><br>Invoice #<?php echo $invoice_no; ?>
+                                              <td><?php echo $fetch['pname'];?><br>Invoice #<?php echo $invoice_no; ?>
                                               <!-- <br>Date:<?php echo $fetch['date']; ?></td> -->
 
                     

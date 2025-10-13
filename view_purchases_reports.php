@@ -36,7 +36,7 @@ $invoice_no=$_GET['invoice_no'];
 
 
 
-$run=mysqli_query($con,"SELECT `pname`, `color`, `size`, `rack`, `qty`, `rate`, `age`, `discount`,
+$run=mysqli_query($con,"SELECT `id`, `pname`, `color`, `size`, `rack`, `qty`, `rate`, `age`, `discount`,
  `amount`, `invoice`, `date`,  `company_name` FROM `purchase` WHERE invoice='$invoice_no' AND `status`=1");
 
 

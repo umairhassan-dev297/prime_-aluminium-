@@ -17,7 +17,7 @@
  $runn=mysqli_query($con,$sqlfetch);
 
   
-$codeerror  =$nameerror=$colorerror=$sizeerror=$feeterror=$spriceerror=$ppriceerror= "";  
+$codeerror  =$nameerror=$colorerror=$sizeerror=$priceerror=$feeterror=$spriceerror=$ppriceerror= "";  
 
 
 if(isset($_POST['btn']))

@@ -12,64 +12,32 @@
 
  }
 
+// Pagination setup
+$records_per_page = 25; // ✅ show 25 records per page
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+if ($page < 1) $page = 1;
+$offset = ($page - 1) * $records_per_page;
 
+// Count total records for pagination
+$total_query = mysqli_query($con, "SELECT COUNT(*) as total FROM `customer_payments` WHERE `status`=1");
+$total_result = mysqli_fetch_assoc($total_query);
+$total_records = $total_result['total'];
+$total_pages = ceil($total_records / $records_per_page);
 
- 
+// Fetch paginated data
+$sql = "SELECT * FROM `customer_payments` WHERE `status`=1 ORDER BY id DESC LIMIT $records_per_page OFFSET $offset";
+$run = mysqli_query($con, $sql);
 
-//  $date=date('Y-m-d');
-
-//  $ins=" UPDATE  `customers` SET `date`='$date'";
-
-//  mysqli_query($con,$ins);
-
- 
-
-
-
- ///FETCH PRODUCTS DATA CODE
-
-
-
-$sql="SELECT * FROM `customer_payments` WHERE `status`=1";
-
-$run=mysqli_query($con,$sql);
-
-
-
-
-
-// PRODUCTS DELETE CODE
-
-  if(isset($_GET['del']))
-
-  {
-
-    $dell_id=$_GET['del'];
-
-    $dell="DELETE  FROM `customer_payments` WHERE id='$dell_id'";
-
-    if(mysqli_query($con,$dell))
-
-    {
-
-        echo "
-
-        <script>alert('Company Record Deleted Successfully')</script>
-
-        ";
-
-    }else{
-
-        echo "
-
-        <script>alert('Fail to Delete Company Record')</script>
-
-        ";
-
-    }
-
+// Delete record
+if (isset($_GET['del'])) {
+  $dell_id = $_GET['del'];
+  $dell = "DELETE FROM `customer_payments` WHERE id='$dell_id'";
+  if (mysqli_query($con, $dell)) {
+    echo "<script>alert('Customer Record Deleted Successfully')</script>";
+  } else {
+    echo "<script>alert('Failed to Delete Customer Record')</script>";
   }
-
+}
 
 
 ?>
@@ -90,7 +58,12 @@ $run=mysqli_query($con,$sql);
 
 
 ​
-
+<style>
+.dataTables_paginate,
+.dataTables_info {
+  display: none !important;
+}
+</style>
 <body>
 
   <!--start wrapper-->
@@ -178,24 +151,25 @@ $run=mysqli_query($con,$sql);
 
                   </thead>
                   <tbody id="search_data">
-                  <?php 
-                  if(isset($_POST['btn']))
-                  {
-                    $t=0;
-                    $date1=$_POST['date1'];
-                   $date2=$_POST['date2'];
-                //    $iddd=51;
-                //    echo $cid=$_POST['cid'];
-                    $slc="SELECT * FROM `customer_payments` WHERE `date` BETWEEN '$date1' AND '$date2'";
-                    $query=mysqli_query($con,$slc);
-                    while($row_filter=mysqli_fetch_assoc($query))
-                    {
-                       
-                      $totaloldbalance=$totaloldbalance+$row_filter['oldbalance'];
-                      $totalpayments=$totalpayments+$row_filter['payments'];
-                      $totalnewbalance=$totalnewbalance+$row_filter['newbalance'];
-                        
-                        ?>
+<?php 
+// ✅ Initialize totals before use
+$totaloldbalance = 0;
+$totalpayments = 0;
+$totalnewbalance = 0;
+
+if(isset($_POST['btn'])) {
+    $t = 0;
+    $date1 = $_POST['date1'];
+    $date2 = $_POST['date2'];
+
+    $slc = "SELECT * FROM `customer_payments` WHERE `date` BETWEEN '$date1' AND '$date2'";
+    $query = mysqli_query($con, $slc);
+
+    while($row_filter = mysqli_fetch_assoc($query)) {
+        $totaloldbalance += $row_filter['oldbalance'];
+        $totalpayments += $row_filter['payments'];
+        $totalnewbalance += $row_filter['newbalance'];
+?>
                  <tr id="<?php echo $row_filter['id'];?>">
 
                           <td><?php echo $row_filter['cid'];?></td>
@@ -289,7 +263,48 @@ $run=mysqli_query($con,$sql);
 
          </table>
 
-            </div>
+           <!-- PAGINATION LINKS -->
+<div class="d-flex justify-content-center mt-3">
+  <nav aria-label="Page navigation example">
+    <ul class="pagination pagination-sm">
+      <!-- Previous Button -->
+      <?php if($page > 1): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page-1; ?>">Previous</a>
+        </li>
+      <?php endif; ?>
+
+      <!-- Dynamic Numbered Links -->
+      <?php 
+      $range = 3; // show 3 pages before & after current
+      $start = max(1, $page - $range);
+      $end = min($total_pages, $page + $range);
+
+      if ($start > 1) {
+          echo '<li class="page-item"><a class="page-link" href="?page=1">1</a></li>';
+          if ($start > 2) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+      }
+
+      for ($i = $start; $i <= $end; $i++) {
+          $active = ($i == $page) ? 'active' : '';
+          echo "<li class='page-item $active'><a class='page-link' href='?page=$i'>$i</a></li>";
+      }
+
+      if ($end < $total_pages) {
+          if ($end < $total_pages - 1) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+          echo "<li class='page-item'><a class='page-link' href='?page=$total_pages'>$total_pages</a></li>";
+      }
+      ?>
+
+      <!-- Next Button -->
+      <?php if($page < $total_pages): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page+1; ?>">Next</a>
+        </li>
+      <?php endif; ?>
+    </ul>
+  </nav>
+</div>
             <div class="container overflow-hidden">
   <div class="row gy-5 h5">
     <div class="col-4">

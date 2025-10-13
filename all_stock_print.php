@@ -11,7 +11,7 @@
 
  }
  $others=$_SESSION['others'];
-
+$grandstockvalue ="0";
  if(isset($_SESSION['cart']))
  {
     $cart = $_SESSION['cart'];
@@ -343,6 +343,7 @@ th {
 
                                                         <tbody>
                                                            <?php
+                                                            $sno= 1;
                                                            $total=0;
                                                            $dis=0;
                                                            $oth=0;
@@ -355,7 +356,7 @@ th {
                                                                
                                                              
                                                              ?>
-                                                               <tr id="<?php echo $row['id'];?>">
+                                                               <tr id="<?php echo $row['pid'];?>">
 
                                                                 <td><?php echo $sno++?></td>
 

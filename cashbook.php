@@ -4,6 +4,7 @@
 
     require_once('config/connection.php');
     $today=date('Y-m-d');
+    $iderrors = ''; 
     $cashin=mysqli_query($con,"SELECT payments FROM `customer_payments` WHERE `date`='$today'");
     $other_cashin=mysqli_query($con,"SELECT SUM(amount) AS tot_amount FROM `cashin` WHERE status=1 AND date='$today'");
     $other_cashin=mysqli_fetch_assoc($other_cashin);

@@ -15,43 +15,27 @@
  //FETCH COMPANY NAME FROM COMPANY TABLE
 
 $fetch_companies=mysqli_query($con,"SELECT DISTINCT `company_name` FROM `products` WHERE  `status`=1 AND `qty`>0");
-// if(mysqli_num_rows($fetch_companies)>0)
-// {
-//     echo "<script>alert(1)</script>";
+// Pagination setup
+$records_per_page = 25; // Number of records per page
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
+$offset = ($page - 1) * $records_per_page;
 
-// }
+// Filter logic
+if (isset($_POST['btn'])) {
+    $company_name = $_POST['company_name'];
+    $filter_query = "WHERE `status`=1 AND `qty`>0 AND `company_name`='$company_name'";
+} else {
+    $filter_query = "WHERE `status`=1 AND `qty`>0";
+}
 
+// Count total records
+$count_result = mysqli_query($con, "SELECT COUNT(*) as total FROM `products` $filter_query");
+$total_records = mysqli_fetch_assoc($count_result)['total'];
+$total_pages = ceil($total_records / $records_per_page);
 
- 
-
-//  $date=date('Y-m-d');
-
-//  $ins=" UPDATE  `products` SET `date`='$date'";
-
-//  mysqli_query($con,$ins);
-
- 
-
-
-
- ///FETCH PRODUCTS DATA CODE
-
-
-
-$sql="SELECT * FROM `products` WHERE `status`=1 AND `qty`>0";
-
-$run=mysqli_query($con,$sql);
-
-
-///FETCH CUSTUMER  DATA CID
-
-
-
-// $sql2="SELECT `cid`,`cname` FROM `customers`";
-
-// $run2=mysqli_query($con,$sql2);
-
-
+// Main query with LIMIT for pagination
+$sql = "SELECT * FROM `products` $filter_query ORDER BY pid DESC LIMIT $offset, $records_per_page";
+$run = mysqli_query($con, $sql);
 
 
 
@@ -104,7 +88,12 @@ $run=mysqli_query($con,$sql);
 ​
 <?php require_once('header.php');?>
 
-​
+​<style>
+.dataTables_paginate,
+.dataTables_info {
+  display: none !important;
+}
+</style>
 
 <body>
 
@@ -251,7 +240,7 @@ include('sidebar/sidebar.php');
          
         </div>
 ​
-                       <tr id="<?php echo $row_filter['id'];?>">
+                       <tr id="<?php echo $row_filter['pid'];?>">
              
              <td><?php echo $sno++?></td>
              
@@ -322,7 +311,7 @@ include('sidebar/sidebar.php');
 
                     ?>
 
-                      <tr id="<?php echo $row['id'];?>">
+                      <tr id="<?php echo $row['pid'];?>">
 
                         <td><?php echo $sno++?></td>
                         <td><?php echo $row['pname'];?></td>
@@ -352,9 +341,49 @@ include('sidebar/sidebar.php');
 
          </table>
 
-         
+<!-- PAGINATION LINKS -->
+<div class="d-flex justify-content-center mt-3">
+  <nav aria-label="Page navigation example">
+    <ul class="pagination pagination-sm">
+      <!-- Previous Button -->
+      <?php if($page > 1): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page-1; ?>">Previous</a>
+        </li>
+      <?php endif; ?>
 
-            </div>
+      <!-- Dynamic Numbered Links -->
+      <?php 
+      $range = 3; // show 3 pages before & after current
+      $start = max(1, $page - $range);
+      $end = min($total_pages, $page + $range);
+
+      if ($start > 1) {
+          echo '<li class="page-item"><a class="page-link" href="?page=1">1</a></li>';
+          if ($start > 2) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+      }
+
+      for ($i = $start; $i <= $end; $i++) {
+          $active = ($i == $page) ? 'active' : '';
+          echo "<li class='page-item $active'><a class='page-link' href='?page=$i'>$i</a></li>";
+      }
+
+      if ($end < $total_pages) {
+          if ($end < $total_pages - 1) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+          echo "<li class='page-item'><a class='page-link' href='?page=$total_pages'>$total_pages</a></li>";
+      }
+      ?>
+
+      <!-- Next Button -->
+      <?php if($page < $total_pages): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page+1; ?>">Next</a>
+        </li>
+      <?php endif; ?>
+    </ul>
+  </nav>
+</div>
+
               <div class="row">
               <div style="margin-left: 25%;" class="border bg-light "><span class="h3">Total Stock Value:<?php echo $total; ?></span></div>
 

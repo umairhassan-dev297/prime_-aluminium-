@@ -10,7 +10,8 @@
    header('Location:index.php');
 
  }
- $others=$_SESSION['others'];
+ $others = isset($_SESSION['others']) ? $_SESSION['others'] : null;
+ $others = $_SESSION['others'] ?? null;
 
  if(isset($_SESSION['cart']))
  {
@@ -357,7 +358,7 @@ th {
                                                                
                                                              
                                                              ?>
-                                                               <tr id="<?php echo $row['id'];?>">
+                                                               <tr id="<?php echo $row['cid'];?>">
                                                                 <td><?php echo $row['cid'];?></td>
 
                                                                 <td><?php echo $row['cname'];?></td>

@@ -8,8 +8,6 @@
 
  {
 
-
-
    header('Location:index.php');
 
  }
@@ -17,44 +15,30 @@
  //FETCH COMPANY NAME FROM COMPANY TABLE
 
 $fetch_customers=mysqli_query($con,"SELECT DISTINCT customer_name,id,total_balance FROM `customer_payments_details` WHERE `status`=1");
-// if(mysqli_num_rows($fetch_companies)>0)
-// {
-//     echo "<script>alert(1)</script>";
 
-// }
 
 $query_cus=mysqli_query($con,"SELECT SUM(balance) AS `current_balance` FROM customers WHERE `status`=1");
 $fetch_blc=mysqli_fetch_assoc($query_cus);
 $current_balance=$fetch_blc['current_balance'];
  
 
-//  $date=date('Y-m-d');
+// 🟢 PAGINATION CONFIGURATION
+$records_per_page = 25; // adjust how many rows per page
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+if ($page < 1) $page = 1;
+$offset = ($page - 1) * $records_per_page;
 
-//  $ins=" UPDATE  `products` SET `date`='$date'";
+// total records
+$total_records_query = mysqli_query($con, "SELECT COUNT(DISTINCT customer_id) AS total FROM customer_payments_details WHERE status=1");
+$total_records = mysqli_fetch_assoc($total_records_query)['total'];
+$total_pages = ceil($total_records / $records_per_page);
 
-//  mysqli_query($con,$ins);
-
- 
-
-
-
- ///FETCH PRODUCTS DATA CODE
-
-
-
-$sql="SELECT DISTINCT  * FROM `customer_payments_details`  WHERE `status`=1 ";
-
-$run=mysqli_query($con,$sql);
-
-
-///FETCH CUSTUMER  DATA CID
-
-
-
-// $sql2="SELECT `cid`,`cname` FROM `customers`";
-
-// $run2=mysqli_query($con,$sql2);
-
+// fetch paginated data
+$sql = "SELECT DISTINCT customer_id, customer_name, total_balance 
+        FROM customer_payments_details 
+        WHERE status=1 
+        LIMIT $offset, $records_per_page";
+$run = mysqli_query($con, $sql);
 
 
 
@@ -109,7 +93,12 @@ $run=mysqli_query($con,$sql);
 <?php require_once('header.php');?>
 
 ​
-
+<style>
+.dataTables_paginate,
+.dataTables_info {
+  display: none !important;
+}
+</style>
 <body>
 
   <!--start wrapper-->
@@ -128,10 +117,7 @@ include('sidebar/sidebar.php');
           <!-- <input type="text" class="form-control rounded-0 border-0" placeholder="Search For Client"> -->
            <a href="#" id="menu-open-close" data-bs-target="#sidebar" data-bs-toggle="collapse" class="border rounded-0 p-1 text-decoration-none d-lg-none"><i class="bi bi-list bi-lg py-2 p-1"></i> Menu</a> </div>
 
-        
-
-
-
+      
 ​
 
         <div class="card">
@@ -209,7 +195,7 @@ include('sidebar/sidebar.php');
 
                     ?>
 
-                      <tr id="<?php echo $row['id'];?>">
+                      <tr id="<?php echo $row['customer_id'];?>">
 
                         <td><?php echo $sno++?></td>
 
@@ -260,10 +246,49 @@ include('sidebar/sidebar.php');
                   
 
          </table>
+<!-- PAGINATION LINKS -->
+<div class="d-flex justify-content-center mt-3">
+  <nav aria-label="Page navigation example">
+    <ul class="pagination pagination-sm">
+      <!-- Previous Button -->
+      <?php if($page > 1): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page-1; ?>">Previous</a>
+        </li>
+      <?php endif; ?>
 
-         
+      <!-- Dynamic Numbered Links -->
+      <?php 
+      $range = 3; // show 3 pages before & after current
+      $start = max(1, $page - $range);
+      $end = min($total_pages, $page + $range);
 
-            </div>
+      if ($start > 1) {
+          echo '<li class="page-item"><a class="page-link" href="?page=1">1</a></li>';
+          if ($start > 2) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+      }
+
+      for ($i = $start; $i <= $end; $i++) {
+          $active = ($i == $page) ? 'active' : '';
+          echo "<li class='page-item $active'><a class='page-link' href='?page=$i'>$i</a></li>";
+      }
+
+      if ($end < $total_pages) {
+          if ($end < $total_pages - 1) echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
+          echo "<li class='page-item'><a class='page-link' href='?page=$total_pages'>$total_pages</a></li>";
+      }
+      ?>
+
+      <!-- Next Button -->
+      <?php if($page < $total_pages): ?>
+        <li class="page-item">
+          <a class="page-link" href="?page=<?php echo $page+1; ?>">Next</a>
+        </li>
+      <?php endif; ?>
+    </ul>
+  </nav>
+</div>
+
             <div class="container overflow-hidden">
   <div class="row gy-5 h5">
    

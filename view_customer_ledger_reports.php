@@ -69,7 +69,12 @@ $run=mysqli_query($con,$sql);
 <?php require_once('header.php');?>
 
 
+<style>
+  .table td, .table th {
+    text-align: center;
+}
 
+</style>
 <body>
 
   <!--start wrapper-->

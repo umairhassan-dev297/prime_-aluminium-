@@ -23,6 +23,17 @@ $total_pages = ceil($total_records / $records_per_page);
 // FETCH PRODUCTS WITH LIMIT
 $sql = "SELECT * FROM products WHERE status = 1 LIMIT $offset, $records_per_page";
 $run = mysqli_query($con, $sql);
+
+// Handle delete action
+if(isset($_GET['del'])) {
+    $dell_id = $_GET['del'];
+    $dell = "DELETE FROM purchase_entry WHERE id='$dell_id'";
+    if(mysqli_query($con, $dell)) {
+        echo "<script>alert('Purchase Deleted Successfully')</script>";
+    } else {
+        echo "<script>alert('Fail to Delete Purchase')</script>";
+    }
+}
 ?>
 
 <!doctype html>

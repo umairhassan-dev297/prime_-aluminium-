@@ -55,7 +55,7 @@ $run=mysqli_query($con,$sql);
 
 
 
-
+$sno = 1;
 
 
 ?>
@@ -176,7 +176,7 @@ include('sidebar/sidebar.php');
 
                     ?>
 
-                      <tr id="<?php echo $row['id'];?>">
+                      <tr id="<?php echo $row['pid'];?>">
 
                         <td><?php echo $sno++?></td>
 

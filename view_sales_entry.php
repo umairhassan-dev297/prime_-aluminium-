@@ -34,7 +34,7 @@ $tothers2 = 0;
 
  $id=$_GET['id'];
 // PAGINATION SETTINGS
-$records_per_page = 10;
+$records_per_page = 25;
 $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 $offset = ($page - 1) * $records_per_page;
 

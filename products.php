@@ -28,6 +28,7 @@ $run = mysqli_query($con, $sql);
 if(isset($_GET['del'])) {
     $dell_id = $_GET['del'];
     $dell = "DELETE FROM purchase_entry WHERE id='$dell_id'";
+    print_r($dell);
     if(mysqli_query($con, $dell)) {
         echo "<script>alert('Purchase Deleted Successfully')</script>";
     } else {

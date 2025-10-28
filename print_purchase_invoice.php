@@ -346,7 +346,7 @@ a {
                                                                 <td><?php echo $list['color'];?></td>
                                                                 <td><?php echo $list['size'];?></td>
                                                                 <td><?php echo $list['qty'];?></td>
-                                                                <td><?php echo $list['feets'];?></td>
+                                                                <td><?php echo $list['size'];?></td>
                                                                 <td><?php echo $list['rate'];?></td>
 
                                                                 <td><?php echo round($list['discount']);?></td>

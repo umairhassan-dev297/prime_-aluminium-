@@ -325,55 +325,65 @@ $oth = 0;
                                         </tr>
                                         <tr>
                                             <td>
-                                                <table cellpadding="0" cellspacing="0">
-                                                    <thead>
-                                                        <th>#Invoice</th>
-                                                        <th>CustomerType</th>
-                                                        <th>Name</th>
-                                                        <th>Discount</th>
-                                                        <th>Other</th>
-                                                        <th>Less</th>
-                                                        <th>Amount</th>
-                                                        <th>Received</th>
-                                                        <th>Remaining</th>
-                                                        <th>Date</th>
-                                                    </thead>
-                                                    <tbody>
-                                                       <?php
-                                                         $query = mysqli_query($con, "SELECT * FROM sale_details WHERE `status`=1");
-                                                         
-                                                         // Check if query was successful
-                                                         if($query && mysqli_num_rows($query) > 0) {
-                                                             while($row = mysqli_fetch_assoc($query)) {
-                                                                 // Use null coalescing operator to handle undefined array keys
-                                                                 $amount = $row['amount'] ?? 0;
-                                                                 $discount = $row['discount'] ?? 0;
-                                                                 $other = $row['other'] ?? 0;
-                                                                 
-                                                                 $total += $amount;
-                                                                 $dis += $discount;
-                                                                 $oth += $other;
-                                                                 ?>
-                                                              <tr>
-                                                                <td><?php echo htmlspecialchars($row['invoice'] ?? ''); ?></td>
-                                                                <td><?php echo htmlspecialchars($row['customer_name'] ?? ''); ?></td>
-                                                                <td><?php echo htmlspecialchars($row['cashparty'] ?? ''); ?></td>
-                                                                <td><?php echo htmlspecialchars($discount); ?></td>
-                                                                <td><?php echo htmlspecialchars($other); ?></td>
-                                                                <td><?php echo htmlspecialchars($row['less'] ?? ''); ?></td>
-                                                                <td><?php echo htmlspecialchars($amount); ?></td>
-                                                                <td><?php echo htmlspecialchars($row['received'] ?? ''); ?></td>
-                                                                <td><?php echo htmlspecialchars($row['remaining'] ?? ''); ?></td>
-                                                                <td><?php echo htmlspecialchars($row['date'] ?? ''); ?></td>
-                                                              </tr>
-                                                           <?php  
-                                                             }
-                                                         } else {
-                                                             echo '<tr><td colspan="10" style="text-align: center;">No records found</td></tr>';
-                                                         }
-                                                       ?>
-                                                    </tbody>
-                                                </table>
+                                               <table cellpadding="0" cellspacing="0" style="width: 100%;">
+    <thead>
+        <tr>
+            <th>#Invoice</th>
+            <th>CustomerType</th>
+            <th>Name</th>
+            <th>Discount</th>
+            <th>Other</th>
+            <th>Less</th>
+            <th>Amount</th>
+            <th>Received</th>
+            <th>Remaining</th>
+            <th style="min-width: 120px; width: 120px;">Date</th> <!-- Increased width -->
+        </tr>
+    </thead>
+    <tbody>
+        <?php
+        $query = mysqli_query($con, "SELECT * FROM sale_details WHERE `status`=1");
+        
+        // Check if query was successful
+        if($query && mysqli_num_rows($query) > 0) {
+            while($row = mysqli_fetch_assoc($query)) {
+                // Use null coalescing operator to handle undefined array keys
+                $amount = $row['amount'] ?? 0;
+                $discount = $row['discount'] ?? 0;
+                $other = $row['other'] ?? 0;
+                
+                $total += $amount;
+                $dis += $discount;
+                $oth += $other;
+                
+                // Format date properly
+                $date = $row['date'] ?? '';
+                if(!empty($date)) {
+                    $formatted_date = date('d/m/Y', strtotime($date));
+                } else {
+                    $formatted_date = '';
+                }
+                ?>
+                <tr>
+                    <td><?php echo htmlspecialchars($row['invoice'] ?? ''); ?></td>
+                    <td><?php echo htmlspecialchars($row['customer_name'] ?? ''); ?></td>
+                    <td><?php echo htmlspecialchars($row['cashparty'] ?? ''); ?></td>
+                    <td><?php echo htmlspecialchars($discount); ?></td>
+                    <td><?php echo htmlspecialchars($other); ?></td>
+                    <td><?php echo htmlspecialchars($row['less'] ?? ''); ?></td>
+                    <td><?php echo htmlspecialchars($amount); ?></td>
+                    <td><?php echo htmlspecialchars($row['received'] ?? ''); ?></td>
+                    <td><?php echo htmlspecialchars($row['remaining'] ?? ''); ?></td>
+                    <td style="min-width: 120px; white-space: nowrap;"><?php echo htmlspecialchars($formatted_date); ?></td>
+                </tr>
+            <?php  
+            }
+        } else {
+            echo '<tr><td colspan="10" style="text-align: center;">No records found</td></tr>';
+        }
+        ?>
+    </tbody>
+</table>
                                             </td>
                                         </tr>                                    
                                     </tbody>

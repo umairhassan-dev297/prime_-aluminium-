@@ -321,40 +321,50 @@ a {
                                     <span style="font-weight: bold; font-size: 16px;">Company Name: <?php echo htmlspecialchars($company); ?></span>
                                 </div>
                                 <table class="invoice">
-                                    <tbody>
-                                        <tr>
-                                            <td>
-                                                <?php if($hasRecords): ?>
-                                                <table class="invoice-items" cellpadding="0" cellspacing="0">
-                                                    <thead>
-                                                        <tr>
-                                                            <th>Description of Payment</th>
-                                                            <th>Debit</th>
-                                                            <th>Credit</th>
-                                                            <th>NewBalance</th>
-                                                            <th>Date</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        <?php while($row = mysqli_fetch_assoc($run)): ?>
-                                                            <tr>
-                                                                <td style="width:auto;"><?php echo htmlspecialchars($row['description'] ?? ''); ?></td>
-                                                                <td><?php echo htmlspecialchars($row['balance'] ?? ''); ?></td>
-                                                                <td><?php echo htmlspecialchars($row['newpayment'] ?? ''); ?></td>
-                                                                <td><?php echo htmlspecialchars($row['newbalance'] ?? ''); ?></td>
-                                                                <td><?php echo htmlspecialchars($row['date'] ?? ''); ?></td>
-                                                            </tr>
-                                                        <?php endwhile; ?>
-                                                    </tbody>
-                                                </table>
-                                                <?php else: ?>
-                                                    <div style="text-align: center; padding: 40px; color: #666;">
-                                                        <p>No records found for this company.</p>
-                                                    </div>
-                                                <?php endif; ?>
-                                            </td>
-                                        </tr>                                    
-                                    </tbody>
+                                   <tbody>
+    <tr>
+        <td>
+            <?php if($hasRecords): ?>
+            <table class="invoice-items" cellpadding="0" cellspacing="0" style="width: 100%; table-layout: fixed;">
+                <thead>
+                    <tr>
+                        <th style="width: 35%; padding: 8px 12px; text-align: left; border-bottom: 2px solid #333;">Description of Payment</th>
+                        <th style="width: 15%; padding: 8px 12px; text-align: right; border-bottom: 2px solid #333;">Debit</th>
+                        <th style="width: 15%; padding: 8px 12px; text-align: right; border-bottom: 2px solid #333;">Credit</th>
+                        <th style="width: 15%; padding: 8px 12px; text-align: right; border-bottom: 2px solid #333;">NewBalance</th>
+                        <th style="width: 20%; padding: 8px 12px; text-align: center; border-bottom: 2px solid #333;">Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php while($row = mysqli_fetch_assoc($run)): ?>
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="width: 35%; padding: 8px 12px; text-align: left; word-wrap: break-word; vertical-align: top;">
+                                <?php echo htmlspecialchars($row['description'] ?? ''); ?>
+                            </td>
+                            <td style="width: 15%; padding: 8px 12px; text-align: right; vertical-align: top;">
+                                <?php echo htmlspecialchars($row['balance'] ?? ''); ?>
+                            </td>
+                            <td style="width: 15%; padding: 8px 12px; text-align: right; vertical-align: top;">
+                                <?php echo htmlspecialchars($row['newpayment'] ?? ''); ?>
+                            </td>
+                            <td style="width: 15%; padding: 8px 12px; text-align: right; vertical-align: top;">
+                                <?php echo htmlspecialchars($row['newbalance'] ?? ''); ?>
+                            </td>
+                            <td style="width: 20%; padding: 8px 12px; text-align: center; vertical-align: top;">
+                                <?php echo htmlspecialchars($row['date'] ?? ''); ?>
+                            </td>
+                        </tr>
+                    <?php endwhile; ?>
+                </tbody>
+            </table>
+            <?php else: ?>
+                <div style="text-align: center; padding: 40px; color: #666;">
+                    <p>No records found for this company.</p>
+                </div>
+            <?php endif; ?>
+        </td>
+    </tr>                                    
+</tbody>
                                 </table>
                             </td>
                         </tr>

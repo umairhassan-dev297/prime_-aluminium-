@@ -39,7 +39,7 @@ if(isset($_POST['btn']) && !empty($_POST['date1']) && !empty($_POST['date2'])) {
     $customer_ids = [];
     if($customer_ids_result && mysqli_num_rows($customer_ids_result) > 0) {
         while($row = mysqli_fetch_assoc($customer_ids_result)) {
-            $customer_ids[] = $row['customer_id'];
+            $customer_ids[] = $row['cid'];
         }
     }
     

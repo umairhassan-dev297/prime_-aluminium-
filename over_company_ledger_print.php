@@ -1,35 +1,93 @@
+<?php
+session_start();
+require_once('config/connection.php');
 
-    <?php
-    session_start();
-    require_once('config/connection.php');
+if(!isset($_SESSION['id'])) {
+    header('Location: index.php');
+    exit;
+}
 
-    if(!isset($_SESSION['id']))
+// Check actual table structure first
+$check_columns = mysqli_query($con, "SHOW COLUMNS FROM company_payments");
+$has_company_id = false;
+$has_name = false;
+$has_date_column = false;
+$date_column_name = 'date';
 
-    {
-
-    header('Location:index.php');
-
+if($check_columns) {
+    while($column = mysqli_fetch_assoc($check_columns)) {
+        if($column['Field'] == 'company_id') $has_company_id = true;
+        if($column['Field'] == 'name') $has_name = true;
+        if($column['Field'] == 'payment_date' || $column['Field'] == 'date' || $column['Field'] == 'created_at') {
+            $has_date_column = true;
+            $date_column_name = $column['Field'];
+        }
     }
-   $others = $_SESSION['others'] ?? '';
+}
 
-    if(isset($_SESSION['cart']))
-    {
-        $cart = $_SESSION['cart'];
-        unset($_SESSION['cart']);
-        // print_r($_SESSION);exit;
+// ✅ FILTER VARIABLES
+$date1 = isset($_GET['date1']) ? mysqli_real_escape_string($con, $_GET['date1']) : '';
+$date2 = isset($_GET['date2']) ? mysqli_real_escape_string($con, $_GET['date2']) : '';
+$is_filtered = !empty($date1) && !empty($date2);
+
+$where_condition = "WHERE status=1";
+
+// ✅ Handle Filter (Date Range)
+if($is_filtered) {
+    // Check if company_payments has date column
+    if($has_date_column) {
+        // Get companies that have payments in the date range
+        // NOTE: Change 'cid' to actual column name in your company_payments table
+        $company_ids_sql = "SELECT DISTINCT cid FROM company_payments WHERE $date_column_name BETWEEN '$date1' AND '$date2' AND status=1";
+        $company_ids_result = mysqli_query($con, $company_ids_sql);
+        
+        $company_ids = [];
+        if($company_ids_result && mysqli_num_rows($company_ids_result) > 0) {
+            while($row = mysqli_fetch_assoc($company_ids_result)) {
+                // NOTE: Change 'company_id' to actual column name returned by above query
+                $company_ids[] = $row['cid']; // Changed to 'cid' as per your working code
+            }
+        }
+        
+        if(!empty($company_ids)) {
+            $company_ids_str = implode(',', $company_ids);
+            $where_condition .= " AND company_id IN ($company_ids_str)";
+        } else {
+            $where_condition .= " AND 1=0"; // No results if no companies found
+        }
+    } else {
+        // If no date column in company_payments, filter by company_payments_details date
+        $where_condition .= " AND created_date BETWEEN '$date1' AND '$date2'";
     }
+}
 
-    ?>
+// ✅ Fetch all records for print (no pagination)
+$sql = "SELECT * FROM `company_payments_details` $where_condition ORDER BY id DESC";
+$run = mysqli_query($con, $sql);
 
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
+// Calculate total balance
+$totaloldbalance = 0;
+$all_records = [];
+if($run && mysqli_num_rows($run) > 0) {
+    while($row = mysqli_fetch_assoc($run)) {
+        $totaloldbalance += $row['total_balance'] ?? 0;
+        $all_records[] = $row;
+    }
+}
 
-        <meta charset="UTF-8">
-        <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>bill</title>
-    </head>
+// Get current balance for non-filtered view
+$query_comp = mysqli_query($con, "SELECT SUM(advance) AS current_balance FROM companies WHERE status=1");
+$fetch_blc = $query_comp ? mysqli_fetch_assoc($query_comp) : null;
+$current_balance = $fetch_blc['current_balance'] ?? 0;
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Ledger Report</title>
     <style>
         /* -------------------------------------
         GLOBAL
@@ -263,11 +321,32 @@
     }
     .invoice-items  th{
         padding:5px 5px;
+        border-bottom: 2px solid #333;
+        text-align: left;
     }
     th {
         margin: 10px;
         padding: 5px;
     }
+
+    .filter-info {
+        background: #f8f9fa;
+        padding: 10px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+        border-left: 4px solid #1ab394;
+    }
+
+    .total-balance {
+        font-weight: bold;
+        margin-top: 20px;
+        padding: 15px;
+        background: #e9ecef;
+        border-radius: 5px;
+        text-align: center;
+        font-size: 16px;
+    }
+
     /* -------------------------------------
         RESPONSIVE AND MOBILE FRIENDLY STYLES
     ------------------------------------- */
@@ -306,79 +385,106 @@
     }
     }
     </style>
-    <body>
-        <div class="body-wrap">
-            <div class="container" width="600">
-                <div class="content">
-                    <table width="100%" cellpadding="0" cellspacing="0">
-                        <tbody>
-                            <tr>
-                                <td class="content-block" colspan="3">
-                                    <h2 style="text-align:center; font-weight: 700;">Abid & Company</h2>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td colspan="3" class="content-block">
-                                    <table class="invoice">
-                                        <tbody>
-                                            <tr>
-                                            <h3>All Company Ledger</h3>
-                                            </tr>
-                                            <tr>
-                                                <td>
-                                                    <table cellpadding="0" cellspacing="0">
-                                                        
-                                                            <thead >
-                                                                <th>#id</th>
-                                                                <th>Company</th>
-                                                                <th>Total Balance</th>
-                                                            
-                                                            </thead>
-
-                                                            <tbody>
-                                                            <?php
-                                                            $total=0;
-                                                            
-                                                                $query=mysqli_query($con,"SELECT * FROM `company_payments_details` WHERE `status`=1");
-                                                                while($row=mysqli_fetch_assoc($query))
-                                                                { $total=$total+ $row['total_balance'];
-                                                                
-                                                                ?>
-                                                                <tr>
-                                                                    <td><?php echo $row['company_id'];?></td>
-                                                                    <td><?php echo $row['company_name'];?></td>
-                                                                    <td><?php echo $row['total_balance'];?></td>
-                                                                
-                                                                </tr>
-
-                                                            <?php  }
-
-                                                            ?>
-
-                                                            </tbody>
-                                                    </table>
-                                                </td>
-                                            </tr>                                    
-                                        </tbody>
-                                    </table>
-                                </td>
-                            </tr>
+</head>
+<body>
+    <div class="body-wrap">
+        <div class="container" width="600">
+            <div class="content">
+                <table width="100%" cellpadding="0" cellspacing="0">
+                    <tbody>
+                        <tr>
+                            <td class="content-block" colspan="3">
+                                <h2 style="text-align:center; font-weight: 700;">Abid & Company</h2>
+                                <p style="text-align:center;">Generated on: <?php echo date('Y-m-d H:i:s'); ?></p>
+                            </td>
+                        </tr>
                         
-                        
-                        
+                        <?php if($is_filtered): ?>
+                        <tr>
+                            <td colspan="3" class="content-block">
+                                <div class="filter-info">
+                                    <strong>Filter Applied:</strong> Date Range from <?php echo htmlspecialchars($date1); ?> to <?php echo htmlspecialchars($date2); ?>
+                                </div>
+                            </td>
+                        </tr>
+                        <?php endif; ?>
 
-                    
+                        <tr>
+                            <td colspan="3" class="content-block">
+                                <table class="invoice">
+                                    <tbody>
+                                        <tr>
+                                            <td>
+                                                <h3>Company Ledger Report</h3>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <table class="invoice-items" cellpadding="0" cellspacing="0">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Sr no</th>
+                                                            <th>Company Name</th>
+                                                            <th>Total Balance</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <?php 
+                                                        $sno = 1;
+                                                        $total = 0;
+                                                        if(!empty($all_records)) {
+                                                            foreach($all_records as $row) {
+                                                                $total += $row['total_balance'];
+                                                        ?>
+                                                        <tr>
+                                                            <td><?php echo $sno++; ?></td>
+                                                            <td><?php echo htmlspecialchars($row['company_name']); ?></td>
+                                                            <td>₹<?php echo number_format($row['total_balance'], 2); ?></td>
+                                                        </tr>
+                                                        <?php 
+                                                            }
+                                                        } else {
+                                                        ?>
+                                                        <tr>
+                                                            <td colspan="3" style="text-align: center; padding: 20px;">
+                                                                No records found
+                                                            </td>
+                                                        </tr>
+                                                        <?php } ?>
+                                                    </tbody>
+                                                </table>
+                                            </td>
+                                        </tr>                                    
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
                         
-                        </tbody>
-                    </table>
-                    <div>    
-                        <span style="font-weight: bold;margin-left:20px;">Total Balance:<?php echo $total; ?></span>
-
-                </div>
+                        <tr>
+                            <td colspan="3" class="content-block">
+                                <div class="total-balance">
+                                    <?php if($is_filtered): ?>
+                                        Filtered Total Balance: ₹<?php echo number_format($totaloldbalance, 2); ?>
+                                    <?php else: ?>
+                                        Total Current Balance: ₹<?php echo number_format($current_balance, 2); ?>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
-        <script>
-            // window.print();
-        </script>
-    </body>
-    </html>
+    </div>
+
+
+    <script>
+        // Auto-print when page loads
+        window.onload = function() {
+            setTimeout(function() {
+                window.print();
+            }, 500);
+        }
+    </script>
+</body>
+</html>

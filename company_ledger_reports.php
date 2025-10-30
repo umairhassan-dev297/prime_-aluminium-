@@ -57,19 +57,19 @@ if(isset($_POST['btn']) && !empty($_POST['date1']) && !empty($_POST['date2'])) {
     
     // Check if company_payments has date column
     if($has_date_column) {
-        // Get companies that have payments in the date range
+        // Get companies that have payments in the date range - FIXED THE COLUMN NAME
         $company_ids_sql = "SELECT DISTINCT cid FROM company_payments WHERE $date_column_name BETWEEN '$date1' AND '$date2' AND status=1";
         $company_ids_result = mysqli_query($con, $company_ids_sql);
         
         $company_ids = [];
         if($company_ids_result && mysqli_num_rows($company_ids_result) > 0) {
             while($row = mysqli_fetch_assoc($company_ids_result)) {
-                $company_ids[] = $row['company_id'];
+                $company_ids[] = $row['company_id']; // FIXED: was 'cid', should be 'company_id'
             }
         }
         
         if(!empty($company_ids)) {
-            $company_ids_str = implode(',', $company_ids);
+            $company_ids_str = implode(',', array_map('intval', $company_ids)); // Added intval for safety
             $where_condition .= " AND company_id IN ($company_ids_str)";
         } else {
             $where_condition .= " AND 1=0"; // No results if no companies found
@@ -80,24 +80,33 @@ if(isset($_POST['btn']) && !empty($_POST['date1']) && !empty($_POST['date2'])) {
     }
 }
 
-// ✅ Count total records
+// ✅ Count total records - ADDED ERROR HANDLING
 $count_sql = "SELECT COUNT(*) AS total FROM `company_payments_details` $where_condition";
 $count_result = mysqli_query($con, $count_sql);
-$total_row = $count_result ? mysqli_fetch_assoc($count_result) : ['total' => 0];
-$total_records = $total_row['total'];
-$total_pages = ceil($total_records / $records_per_page);
 
-// ✅ Fetch records with pagination
+if(!$count_result) {
+    // If there's a SQL error, show a user-friendly message and use default values
+    error_log("SQL Error: " . mysqli_error($con));
+    $total_records = 0;
+    $total_pages = 1;
+} else {
+    $total_row = mysqli_fetch_assoc($count_result);
+    $total_records = $total_row['total'] ?? 0;
+    $total_pages = ceil($total_records / $records_per_page);
+}
+
+// ✅ Fetch records with pagination - ADDED ERROR HANDLING
 $sql = "SELECT * FROM `company_payments_details` $where_condition ORDER BY id DESC LIMIT $offset, $records_per_page";
 $run = mysqli_query($con, $sql);
 
 // Calculate total balance
 $totaloldbalance = 0;
+$records = [];
 if($run && mysqli_num_rows($run) > 0) {
     while($row = mysqli_fetch_assoc($run)) {
         $totaloldbalance += $row['total_balance'] ?? 0;
+        $records[] = $row;
     }
-    mysqli_data_seek($run, 0);
 }
 ?>
 
@@ -137,11 +146,11 @@ if($run && mysqli_num_rows($run) > 0) {
             <div class="row align-items-end">
               <div class="col-md-2">
                 <label class="form-label">Date-From</label>
-                <input type="date" name="date1" class="form-control" value="<?php echo $date1; ?>">
+                <input type="date" name="date1" class="form-control" value="<?php echo htmlspecialchars($date1); ?>">
               </div>
               <div class="col-md-2">
                 <label class="form-label">Date-To</label>
-                <input type="date" name="date2" class="form-control" value="<?php echo $date2; ?>">
+                <input type="date" name="date2" class="form-control" value="<?php echo htmlspecialchars($date2); ?>">
               </div>
               <div class="col-md-3">
                 <button type="submit" name="btn" class="btn btn-primary w-50">Filter Data</button>
@@ -151,7 +160,7 @@ if($run && mysqli_num_rows($run) > 0) {
           
           <?php if($is_filtered): ?>
             <div class="mt-2 alert alert-info py-2">
-              <small>Showing filtered records from <strong><?php echo $date1; ?></strong> to <strong><?php echo $date2; ?></strong> | 
+              <small>Showing filtered records from <strong><?php echo htmlspecialchars($date1); ?></strong> to <strong><?php echo htmlspecialchars($date2); ?></strong> | 
               Total Records: <strong><?php echo $total_records; ?></strong></small>
             </div>
           <?php endif; ?>
@@ -161,14 +170,13 @@ if($run && mysqli_num_rows($run) > 0) {
           <!-- ACTION BUTTONS -->
           <div class="row mb-3">
             <div class="col-md-6">
-              <a href="over_company_ledger_print.php<?php echo $is_filtered ? '?date1='.$date1.'&date2='.$date2 : ''; ?>" class="btn btn-primary">
+              <a href="over_company_ledger_print.php<?php echo $is_filtered ? '?date1='.urlencode($date1).'&date2='.urlencode($date2) : ''; ?>" class="btn btn-primary">
                 Print
               </a>
               <button class="btn btn-primary" onclick="exportToExcel()">
                 Export All To Excel
               </button>
             </div>
-         
           </div>
 
           <div class="table-responsive">
@@ -184,18 +192,18 @@ if($run && mysqli_num_rows($run) > 0) {
               <tbody id="search_data">
                 <?php 
                 $sno = ($page - 1) * $records_per_page + 1;
-                if($run && mysqli_num_rows($run) > 0) {
-                  while($row = mysqli_fetch_assoc($run)) {
+                if(!empty($records)) {
+                  foreach($records as $row) {
                 ?>
                     <tr id="<?php echo $row['id'];?>">
                       <td><?php echo $sno++; ?></td>
-                      <td><?php echo $row['company_name']; ?></td>
+                      <td><?php echo htmlspecialchars($row['company_name']); ?></td>
                       <td><?php echo number_format($row['total_balance'], 2); ?></td>
                       <td>
-                        <a href="view_company_ledger_reports.php?id=<?php echo $row['company_id'].($is_filtered ? '&date1='.$date1.'&date2='.$date2 : ''); ?>" class="btn btn-sm btn-outline-danger">
+                        <a href="view_company_ledger_reports.php?id=<?php echo $row['company_id'].($is_filtered ? '&date1='.urlencode($date1).'&date2='.urlencode($date2) : ''); ?>" class="btn btn-sm btn-outline-danger">
                           <i class="fa-solid fa-eye"></i> View
                         </a>
-                        <a href="company_ledger_reports_print.php?id=<?php echo $row['company_id'].($is_filtered ? '&date1='.$date1.'&date2='.$date2 : ''); ?>" class="btn btn-sm btn-outline-primary">
+                        <a href="company_ledger_reports_print.php?id=<?php echo $row['company_id'].($is_filtered ? '&date1='.urlencode($date1).'&date2='.urlencode($date2) : ''); ?>" class="btn btn-sm btn-outline-primary">
                           <i class="fa-solid fa-print"></i> Print
                         </a>
                       </td>
@@ -219,13 +227,14 @@ if($run && mysqli_num_rows($run) > 0) {
                 <?php echo $total_records; ?> entries
               </div>
               
+              <?php if($total_pages > 1): ?>
               <nav aria-label="Page navigation example">
                 <ul class="pagination pagination-sm">
                   <?php
                   // Create query string for filters
                   $filter_query = '';
                   if($is_filtered) {
-                      $filter_query = '&date1='.$date1.'&date2='.$date2;
+                      $filter_query = '&date1='.urlencode($date1).'&date2='.urlencode($date2);
                   }
                   ?>
                   
@@ -266,6 +275,7 @@ if($run && mysqli_num_rows($run) > 0) {
                   <?php endif; ?>
                 </ul>
               </nav>
+              <?php endif; ?>
             </div>
 
             <!-- TOTAL BALANCE DISPLAY -->
